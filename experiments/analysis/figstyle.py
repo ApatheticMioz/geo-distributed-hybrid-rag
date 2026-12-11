@@ -187,8 +187,13 @@ def setup() -> None:
 
     rcParams.update({
         # Font: Arial (metrically matched to TikZ's Helvetica) with DejaVu fallback.
+        # Genuine .ttf candidates must precede "Nimbus Sans": on this host Nimbus
+        # Sans resolves to the CFF/OTF URW build, and embedding CFF outlines in a
+        # pdf.fonttype 42 (TrueType) PDF makes poppler emit
+        # "Syntax Warning: Mismatch between font type and embedded font file".
         "font.family":       "sans-serif",
-        "font.sans-serif":   ["Arial", "Helvetica", "Nimbus Sans", "DejaVu Sans"],
+        "font.sans-serif":   ["Arial", "Helvetica", "Liberation Sans",
+                              "DejaVu Sans", "Nimbus Sans"],
         "mathtext.fontset":  "stixsans",
         "text.color":        INK,
 

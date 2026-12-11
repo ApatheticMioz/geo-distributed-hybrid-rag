@@ -589,7 +589,7 @@ def _fig5_ttft_vs_rtt(campaign: list[dict]) -> Path:
                     yerr=[[m - c[0] for m, c in zip(sphp_mean, sphp_ci)],
                           [c[1] - m for m, c in zip(sphp_mean, sphp_ci)]],
                     marker=mk_sphp, markersize=4.8, linestyle=ls_sphp, linewidth=1.4,
-                    color=c_sphp, capsize=2.8, capthick=0.9, label="P2-SPHP")
+                    color=c_sphp, capsize=2.8, capthick=0.9, label="SPHP-Commit")
 
         ax.set_ylabel("TTFT (ms)")
         figstyle.panel_title(ax, title)
@@ -638,7 +638,7 @@ def _fig6_crossover_map(model_warm: PlacementCostModel,
               label="P2 (warm)")
     ax_a.plot(rtts, [model_warm.predict_ttft_p2_sphp(r, 100.0) for r in rtts],
               color=c_sphp, linestyle=ls_sphp, marker=mk_sphp, markevery=10,
-              label="P2-SPHP (warm)")
+              label="SPHP-Commit (warm)")
     ax_a.plot(rtts, [model_warm.predict_ttft_p3(r, 100.0) for r in rtts],
               color=c_p3, linestyle=ls_p3, marker=mk_p3, markevery=10,
               label="P3 (warm)")
@@ -647,7 +647,7 @@ def _fig6_crossover_map(model_warm: PlacementCostModel,
               alpha=0.45, label="P2 (cold)")
     ax_a.plot(rtts, [model_cold.predict_ttft_p2_sphp(r, 100.0) for r in rtts],
               color=c_sphp, linestyle=ls_sphp, marker=mk_sphp, markevery=10,
-              alpha=0.45, label="P2-SPHP (cold)")
+              alpha=0.45, label="SPHP-Commit (cold)")
     ax_a.set_yscale("log")
     ax_a.set_yticks([500, 1000, 2000])
     ax_a.set_yticklabels(["500", "1000", "2000"])
@@ -669,7 +669,7 @@ def _fig6_crossover_map(model_warm: PlacementCostModel,
               label="P2")
     ax_b.plot(bws, [model_warm.predict_ttft_p2_sphp(80.0, b) for b in bws],
               color=c_sphp, linestyle=ls_sphp, marker=mk_sphp, markevery=20,
-              label="P2-SPHP")
+              label="SPHP-Commit")
     ax_b.plot(bws, [model_warm.predict_ttft_p3(80.0, b) for b in bws],
               color=c_p3, linestyle=ls_p3, marker=mk_p3, markevery=20,
               label="P3 (hydrated text)")
@@ -768,7 +768,7 @@ def _fig8_cost_model_parity(campaign: list[dict]) -> Path:
     fig, ax = plt.subplots(figsize=(COL_W, 2.55))
 
     arm_colors = {"P2": figstyle.CATEGORICAL[0],
-                  "P2-SPHP": figstyle.CATEGORICAL[1]}
+                  "SPHP-Commit": figstyle.CATEGORICAL[1]}
 
     for state, marker, fill in (("cold", "o", True), ("warm", "D", False)):
         recs = [r for r in campaign
@@ -778,7 +778,7 @@ def _fig8_cost_model_parity(campaign: list[dict]) -> Path:
             ("baseline", lambda r: model.predict_ttft_p2(float(r["rtt_ms"])),
              "P2", f"P2 ({state})"),
             ("sphp", lambda r: model.predict_ttft_p2_sphp(float(r["rtt_ms"])),
-             "P2-SPHP", f"P2-SPHP ({state})"),
+             "SPHP-Commit", f"SPHP-Commit ({state})"),
         ):
             color = arm_colors[arm]
             vrecs = [r for r in recs if r.get("variant") == variant]
@@ -831,13 +831,13 @@ def _fig8_model_validation_bw(campaign: list[dict], model_warm: PlacementCostMod
     )
 
     # Panel (a): Tier-mean parity
-    arm_colors = {"P2": figstyle.CATEGORICAL[0], "P2-SPHP": figstyle.CATEGORICAL[1]}
+    arm_colors = {"P2": figstyle.CATEGORICAL[0], "SPHP-Commit": figstyle.CATEGORICAL[1]}
     for state, marker, fill in (("cold", "o", True), ("warm", "D", False)):
         recs = [r for r in campaign if (r.get("repeat_index", 0) == 0) == (state == "cold")]
         model = model_from_refit(state)
         for variant, pred_fn, arm, label in (
             ("baseline", lambda r: model.predict_ttft_p2(float(r["rtt_ms"])), "P2", f"P2 ({state})"),
-            ("sphp", lambda r: model.predict_ttft_p2_sphp(float(r["rtt_ms"])), "P2-SPHP", f"P2-SPHP ({state})"),
+            ("sphp", lambda r: model.predict_ttft_p2_sphp(float(r["rtt_ms"])), "SPHP-Commit", f"SPHP-Commit ({state})"),
         ):
             color = arm_colors[arm]
             vrecs = [r for r in recs if r.get("variant") == variant]
@@ -882,7 +882,7 @@ def _fig8_model_validation_bw(campaign: list[dict], model_warm: PlacementCostMod
     ax_b.plot(bws, [model_warm.predict_ttft_p2(80.0, b) for b in bws],
               color=c_p2, linestyle=ls_p2, marker=mk_p2, markevery=20, label="P2")
     ax_b.plot(bws, [model_warm.predict_ttft_p2_sphp(80.0, b) for b in bws],
-              color=c_sphp, linestyle=ls_sphp, marker=mk_sphp, markevery=20, label="P2-SPHP")
+              color=c_sphp, linestyle=ls_sphp, marker=mk_sphp, markevery=20, label="SPHP-Commit")
     ax_b.plot(bws, [model_warm.predict_ttft_p3(80.0, b) for b in bws],
               color=c_p3, linestyle=ls_p3, marker=mk_p3, markevery=20, label="P3 (hydrated text)")
     ax_b.set_xscale("log")
@@ -932,7 +932,7 @@ def _fig9_three_node_eval() -> Path:
             if line:
                 pub_recs.append(json.loads(line))
 
-    labels_a = ["3N\nB=15", "3N\nB=40", "3N\nB=80", "2N\nPublic", "3N\nPublic"]
+    labels_a = ["3-node\nB=15", "3-node\nB=40", "3-node\nB=80", "2-node\nPublic", "3-node\nPublic"]
     p2_vals, sphp_vals = [], []
     p2_err_lo, p2_err_hi, sphp_err_lo, sphp_err_hi = [], [], [], []
     for b_rtt in (15, 40, 80):
@@ -985,7 +985,7 @@ def _fig9_three_node_eval() -> Path:
     ax_a.bar(x - w / 2, p2_vals, w, yerr=[p2_err_lo, p2_err_hi],
              error_kw=err_kw, **figstyle.bar_style(c_p2), label="P2 baseline")
     ax_a.bar(x + w / 2, sphp_vals, w, yerr=[sphp_err_lo, sphp_err_hi],
-             error_kw=err_kw, **figstyle.bar_style(c_sphp), label="P2-SPHP")
+             error_kw=err_kw, **figstyle.bar_style(c_sphp), label="SPHP-Commit")
     ax_a.set_xticks(x)
     ax_a.set_xticklabels(labels_a, fontsize=6.8)
     ax_a.set_ylabel("Cold TTFT (ms)")
