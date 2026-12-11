@@ -8,7 +8,7 @@ import time
 import uuid
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any
 
 import grpc
 from fastapi import FastAPI, Request, HTTPException
@@ -16,7 +16,7 @@ from fastapi.responses import StreamingResponse
 import uvicorn
 
 from . import config
-from .db import get_document_texts
+from .db import get_document_list, get_document_texts
 
 # vLLM imports are guarded so the server can start even if vLLM is unavailable.
 try:
@@ -36,12 +36,59 @@ logging.basicConfig(level=logging.INFO)
 
 # Global vLLM engine (None in mock mode)
 engine: Any = None
+_external_client: Any = None
 
 # Background gRPC server task created during FastAPI startup.
 grpc_task: asyncio.Task[None] | None = None
 
 # Track which entrypoint owns the gRPC task so we do not double-bind port 50052.
 grpc_task_owner: str | None = None
+
+SYSTEM_INSTRUCTION = (
+    "You are a helpful assistant. Answer strictly from the provided context. "
+    "Do not use any knowledge outside the context. If the answer is not in the "
+    "context, say so."
+)
+
+
+def _get_external_client():
+    """Return a shared AsyncOpenAI client for Node A's external LLM backend."""
+    global _external_client
+    if _external_client is None:
+        from openai import AsyncOpenAI
+        _external_client = AsyncOpenAI(base_url=config.EXTERNAL_ENDPOINT, api_key="not-needed")
+    return _external_client
+
+
+def build_rag_messages(
+    query: str,
+    passages: list[str],
+    trial_nonce: str = "",
+) -> list[dict[str, str]]:
+    """Build deterministic chat messages whose context prefix grows monotonically on delta append."""
+    sys_msg = f"[Session: {trial_nonce}]\n{SYSTEM_INSTRUCTION}" if trial_nonce else SYSTEM_INSTRUCTION
+    cleaned = [p.strip() for p in passages if p and p.strip()]
+    numbered = "\n\n".join(f"[{i}] {p}" for i, p in enumerate(cleaned, 1))
+    user_msg = f"Query: {query}\n\nContext:\n{numbered}"
+    return [
+        {"role": "system", "content": sys_msg},
+        {"role": "user", "content": user_msg},
+    ]
+
+
+def assert_delta_prefix_invariant(
+    query: str,
+    sparse_passages: list[str],
+    delta_passages: list[str],
+    trial_nonce: str = "",
+) -> None:
+    """Assert that appending delta passages preserves the exact speculative message prefix."""
+    spec_msgs = build_rag_messages(query, sparse_passages, trial_nonce=trial_nonce)
+    delta_msgs = build_rag_messages(query, sparse_passages + delta_passages, trial_nonce=trial_nonce)
+    if spec_msgs[0]["content"] != delta_msgs[0]["content"]:
+        raise AssertionError("Delta system message diverged from speculative system message")
+    if not delta_msgs[1]["content"].startswith(spec_msgs[1]["content"]):
+        raise AssertionError("Delta user message does not start with speculative user message")
 
 
 # ============================================================================
@@ -70,7 +117,7 @@ def create_engine():
         engine = None
         return
     logger.info(f"Loading vLLM engine from {config.MODEL_PATH}...")
-    
+
     engine_args = AsyncEngineArgs(
         model=config.MODEL_PATH,
         quantization="awq",
@@ -80,6 +127,7 @@ def create_engine():
     )
     engine = AsyncLLMEngine.from_engine_args(engine_args)
     logger.info("vLLM engine loaded successfully.")
+
 
 # ============================================================================
 # FastAPI Lifespan
@@ -108,6 +156,19 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Node A — Core Generation Engine", lifespan=lifespan)
 
 
+@app.get("/health")
+async def health():
+    return {
+        "status": "ok",
+        "node": "A",
+        "mock_mode": config.MOCK_MODE,
+        "backend": config.GENERATION_BACKEND,
+        "model": config.EXTERNAL_MODEL,
+        "db_exists": Path(config.DB_PATH).exists(),
+        "grpc_port": config.GRPC_PORT,
+    }
+
+
 @app.post("/generate")
 async def generate(request: Request):
     """HTTP endpoint for backwards compatibility."""
@@ -121,93 +182,153 @@ async def generate(request: Request):
         raise HTTPException(status_code=400, detail="`query` is required")
 
     top_docs = fused_doc_ids[:5]
-    context_text = await get_document_texts(top_docs)
+    passages = await get_document_list(top_docs)
+    context_text = "\n\n".join(passages)
 
     system_instruction = (
         "You are a helpful assistant. Use the provided context to answer the user's question."
     )
     prompt = f"System:\n{system_instruction}\n\nContext:\n{context_text}\n\nUser Query:\n{query}\n\nAssistant:"
 
-    return StreamingResponse(_llm_stream_generator(prompt, context_text, query), media_type="text/plain")
+    return StreamingResponse(
+        _llm_stream_generator(prompt, context_text, query, passages=passages),
+        media_type="text/plain",
+    )
 
 
-async def _external_stream_generator(context_text: str, query: str):
+def _extract_usage_counts(usage_obj: Any) -> tuple[int, int]:
+    """Extract (prompt_tokens, cached_tokens) safely from an OpenAI usage object."""
+    if usage_obj is None:
+        return 0, 0
+    prompt_tokens = int(getattr(usage_obj, "prompt_tokens", 0) or 0)
+    details = getattr(usage_obj, "prompt_tokens_details", None)
+    cached_tokens = int(getattr(details, "cached_tokens", 0) or 0) if details is not None else 0
+    return prompt_tokens, cached_tokens
+
+
+async def _external_prefill_only(
+    passages: list[str],
+    query: str,
+    trial_nonce: str = "",
+) -> dict[str, Any]:
+    """Populate vLLM APC prefix cache with a 1-token prefill request (or simulate in MOCK_MODE)."""
+    messages = build_rag_messages(query, passages, trial_nonce=trial_nonce)
+    t0 = time.perf_counter()
+
+    if config.MOCK_MODE:
+        await asyncio.sleep(0.005)
+        approx_words = len(messages[0]["content"].split()) + len(messages[1]["content"].split())
+        prompt_tokens = max(1, int(approx_words * 4 / 3))
+        return {
+            "prompt_tokens": prompt_tokens,
+            "cached_tokens": 0,
+            "prefill_ms": (time.perf_counter() - t0) * 1000.0,
+        }
+
+    client = _get_external_client()
+    resp = await client.chat.completions.create(
+        model=config.EXTERNAL_MODEL,
+        messages=messages,
+        temperature=0.0,
+        max_tokens=1,
+        stream=False,
+        extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+    )
+    prompt_tokens, cached_tokens = _extract_usage_counts(getattr(resp, "usage", None))
+    return {
+        "prompt_tokens": prompt_tokens,
+        "cached_tokens": cached_tokens,
+        "prefill_ms": (time.perf_counter() - t0) * 1000.0,
+    }
+
+
+async def _external_stream_generator(
+    context_text: str,
+    query: str,
+    passages: list[str] | None = None,
+    trial_nonce: str = "",
+    temperature: float | None = None,
+    usage_out: dict[str, int] | None = None,
+):
     """Stream text chunks from an external OpenAI-compatible endpoint.
 
     Uses the `openai` python package against `config.EXTERNAL_ENDPOINT` with
-    `stream=True`. Messages mirror the existing prompt semantics:
-      - system: answer strictly from the provided context
-      - user:   the query plus the numbered, hydrated passages
-
-    Sampling reuses the existing config (temperature / max_tokens).
+    `stream=True` and `stream_options={"include_usage": True}`.
 
     Fail-fast: connection/HTTP errors propagate as exceptions. We never
     synthesize tokens, and there are no retries, fallbacks, or masking.
     """
-    from openai import AsyncOpenAI
-
-    client = AsyncOpenAI(base_url=config.EXTERNAL_ENDPOINT, api_key="not-needed")
-
-    # Number the hydrated passages so the model can cite them.
-    passages = [p.strip() for p in context_text.split("\n\n") if p.strip()]
-    numbered = "\n\n".join(f"[{i}] {p}" for i, p in enumerate(passages, 1))
-
-    system_msg = (
-        "You are a helpful assistant. Answer strictly from the provided context. "
-        "Do not use any knowledge outside the context. If the answer is not in the "
-        "context, say so."
-    )
-    user_msg = f"Query: {query}\n\nContext:\n{numbered}"
+    client = _get_external_client()
+    if passages is None:
+        passages = [p.strip() for p in context_text.split("\n\n") if p.strip()]
+    messages = build_rag_messages(query, passages, trial_nonce=trial_nonce)
+    temp = config.TEMPERATURE if temperature is None else float(temperature)
 
     stream = await client.chat.completions.create(
         model=config.EXTERNAL_MODEL,
-        messages=[
-            {"role": "system", "content": system_msg},
-            {"role": "user", "content": user_msg},
-        ],
-        temperature=config.TEMPERATURE,
+        messages=messages,
+        temperature=temp,
         max_tokens=config.MAX_TOKENS,
         stream=True,
+        stream_options={"include_usage": True},
         # Qwen3 emits <think> reasoning by default; suppress per request so
         # TTFT measures the answer stream, not deliberation tokens.
         extra_body={"chat_template_kwargs": {"enable_thinking": False}},
     )
 
     async for event in stream:
-        if event.choices:
+        usage = getattr(event, "usage", None)
+        if usage is not None and usage_out is not None:
+            pt, ct = _extract_usage_counts(usage)
+            usage_out["prompt_tokens"] = pt
+            usage_out["cached_tokens"] = ct
+        if getattr(event, "choices", None):
             delta = event.choices[0].delta
             if delta and delta.content:
                 yield delta.content
                 await asyncio.sleep(0)
 
 
-async def _llm_stream_generator(prompt: str, context_text: str = "", query: str = ""):
-    """Yield text chunks from the active generation backend (or mock response).
-
-    Backends:
-      - "external": OpenAI-compatible endpoint via the `openai` package.
-      - "vllm":     in-process vLLM async engine.
-    """
+async def _llm_stream_generator(
+    prompt: str,
+    context_text: str = "",
+    query: str = "",
+    passages: list[str] | None = None,
+    trial_nonce: str = "",
+    temperature: float | None = None,
+    usage_out: dict[str, int] | None = None,
+):
+    """Yield text chunks from the active generation backend (or mock response)."""
     if config.MOCK_MODE:
         logger.info("MOCK MODE: Returning simulated response.")
+        msgs = build_rag_messages(
+            query,
+            passages if passages is not None else [p.strip() for p in context_text.split("\n\n") if p.strip()],
+            trial_nonce=trial_nonce,
+        )
+        approx_words = len(msgs[0]["content"].split()) + len(msgs[1]["content"].split())
+        if usage_out is not None:
+            usage_out["prompt_tokens"] = max(1, int(approx_words * 4 / 3))
+            usage_out.setdefault("cached_tokens", 0)
+        n_passages = len(passages) if passages is not None else 0
         mock_response = (
-            "[MOCK RESPONSE] This is a simulated response from Node A. "
-            "The AWQ model was not loaded (mock mode is active). "
-            "In production, this would contain the LLM-generated answer based on the provided context.\n"
-            f"Query processed at: {time.strftime('%Y-%m-%d %H:%M:%S')}\n"
-            f"Context length: {len(prompt)} characters"
+            f"[MOCK RESPONSE] Query processed cleanly with {n_passages} context passages "
+            f"and prompt length {len(msgs[1]['content'])} chars."
         )
         for chunk in mock_response:
             yield chunk
-            if chunk == '\n':
-                continue
-            await asyncio.sleep(0.01)
+            await asyncio.sleep(0.001)
         return
 
     if config.GENERATION_BACKEND == "external":
-        # External OpenAI-compatible endpoint. Fail-fast: any connection/HTTP
-        # error propagates to the caller; we never synthesize tokens.
-        async for chunk in _external_stream_generator(context_text, query):
+        async for chunk in _external_stream_generator(
+            context_text,
+            query,
+            passages=passages,
+            trial_nonce=trial_nonce,
+            temperature=temperature,
+            usage_out=usage_out,
+        ):
             yield chunk
             await asyncio.sleep(0)
         return
@@ -217,8 +338,7 @@ async def _llm_stream_generator(prompt: str, context_text: str = "", query: str 
         logger.info("vLLM engine unavailable; returning simulated response.")
         mock_response = (
             "[MOCK RESPONSE] This is a simulated response from Node A. "
-            "The AWQ model was not loaded (vLLM unavailable). "
-            "In production, this would contain the LLM-generated answer based on the provided context.\n"
+            "The AWQ model was not loaded (vLLM unavailable).\n"
             f"Query processed at: {time.strftime('%Y-%m-%d %H:%M:%S')}\n"
             f"Context length: {len(prompt)} characters"
         )
@@ -232,8 +352,9 @@ async def _llm_stream_generator(prompt: str, context_text: str = "", query: str 
     try:
         from vllm import SamplingParams
 
+        temp = config.TEMPERATURE if temperature is None else float(temperature)
         sampling_params = SamplingParams(
-            temperature=config.TEMPERATURE,
+            temperature=temp,
             max_tokens=config.MAX_TOKENS,
         )
 
@@ -272,101 +393,166 @@ async def _llm_stream_generator(prompt: str, context_text: str = "", query: str 
 # ============================================================================
 
 class GenerationOrchestratorServicer(hybrid_coordination_pb2_grpc.GenerationOrchestratorServicer):
-    """
+    r"""
     Implements bidirectional stream for Node B -> Node A coordination.
 
-    Receives pre-fused document list from Node B (or provisional sparse hint in SPHP mode),
-    hydrates text from SQLite, feeds context to LLM, and streams generated tokens back.
+    Supports three modes:
+      - Baseline: single final HybridContextRequest with fused top-k doc IDs.
+      - SPHP-Commit ("commit"): speculative full generation on H_{1:K}; keep if overlap >= threshold else abort & restart on F_{1:K}.
+      - SPHP-Delta ("delta"): speculative KV-cache prefill on H_{1:K} via APC; on hit (overlap >= threshold), append only delta = F_{1:K} \ H_{1:K} and reuse prefix KV blocks; on miss, fall back to F_{1:K}.
     """
 
     async def GenerateStream(self, request_iterator, context):
-        """Streams LLM tokens, supporting SPHP progressive prefill and reconciliation."""
+        """Streams LLM tokens, supporting baseline, SPHP-Commit, and SPHP-Delta."""
         query_id = None
         tokens_sent = 0
         spec_task = None
         spec_queue = None
         spec_start = 0.0
-        provisional_docs = []
+        provisional_docs: list[str] = []
+        sparse_passages: list[str] = []
+        spec_usage_out: dict[str, int] = {}
+        spec_mode = "commit"
         sphp_hit = False
         sphp_overlap = 0.0
         wasted_prefill_ms = 0.0
+        spec_prefill_ms = 0.0
+        spec_prompt_tokens = 0
+        delta_docs_count = 0
+        context_docs_count = 0
 
         try:
             async for request in request_iterator:
                 query_id = request.query_id
                 query_text = request.query_text
                 t_sparse_ms = request.t_sparse_ms
-                t_dense_ms = request.t_dense_ms
+
+                req_mode = (getattr(request, "sphp_mode", "") or "commit").strip().lower()
+                if req_mode not in ("commit", "delta"):
+                    req_mode = "commit"
+                k = request.context_k if getattr(request, "context_k", 0) > 0 else 5
+                threshold = (
+                    float(request.overlap_threshold)
+                    if getattr(request, "has_overlap_threshold", False)
+                    else (float(request.overlap_threshold) if getattr(request, "overlap_threshold", 0.0) > 0.0 else 0.5)
+                )
+                trial_nonce = getattr(request, "trial_nonce", "") or ""
+                temp = float(request.temperature) if getattr(request, "has_temperature", False) else None
 
                 if request.is_sparse_hint:
-                    # Message 1: SPHP Sparse Hint
-                    provisional_docs = [doc.doc_id for doc in request.fused_docs]
+                    spec_mode = req_mode
+                    provisional_docs = [doc.doc_id for doc in request.fused_docs[:k]]
                     spec_start = time.perf_counter()
-                    logger.info("[%s] SPHP sparse_hint received: %d docs (t_sparse=%.1fms)",
-                                query_id, len(provisional_docs), t_sparse_ms)
+                    logger.info(
+                        "[%s] SPHP(%s) sparse_hint received: %d docs (k=%d th=%.2f t_sparse=%.1fms)",
+                        query_id, spec_mode, len(provisional_docs), k, threshold, t_sparse_ms,
+                    )
 
-                    # Hydrate provisional context
-                    top_sparse = provisional_docs[:5]
-                    sparse_context = await get_document_texts(top_sparse)
-                    system_instruction = "You are a helpful assistant. Use the provided context to answer the user's question."
-                    sparse_prompt = f"System:\n{system_instruction}\n\nContext:\n{sparse_context}\n\nUser Query:\n{query_text}\n\nAssistant:"
+                    sparse_passages = await get_document_list(provisional_docs)
+                    sparse_context = "\n\n".join(sparse_passages)
 
-                    spec_queue = asyncio.Queue()
+                    if spec_mode == "delta":
+                        spec_task = asyncio.create_task(
+                            _external_prefill_only(sparse_passages, query_text, trial_nonce=trial_nonce)
+                        )
+                    else:
+                        system_instruction = SYSTEM_INSTRUCTION
+                        sparse_prompt = (
+                            f"System:\n{system_instruction}\n\nContext:\n{sparse_context}"
+                            f"\n\nUser Query:\n{query_text}\n\nAssistant:"
+                        )
+                        spec_queue = asyncio.Queue()
 
-                    async def _spec_worker(p, c, q):
-                        try:
-                            async for chunk in _llm_stream_generator(p, c, q):
-                                await spec_queue.put(("chunk", chunk))
-                        except asyncio.CancelledError:
-                            raise
-                        except Exception as exc:
-                            await spec_queue.put(("error", exc))
-                        finally:
-                            await spec_queue.put(("done", None))
+                        async def _spec_worker(p, c, q, p_list, nonce, t_val, u_out):
+                            try:
+                                async for chunk in _llm_stream_generator(
+                                    p, c, q, passages=p_list, trial_nonce=nonce, temperature=t_val, usage_out=u_out
+                                ):
+                                    await spec_queue.put(("chunk", chunk))
+                            except asyncio.CancelledError:
+                                raise
+                            except Exception as exc:
+                                await spec_queue.put(("error", exc))
+                            finally:
+                                await spec_queue.put(("done", None))
 
-                    spec_task = asyncio.create_task(_spec_worker(sparse_prompt, sparse_context, query_text))
+                        spec_task = asyncio.create_task(
+                            _spec_worker(
+                                sparse_prompt,
+                                sparse_context,
+                                query_text,
+                                sparse_passages,
+                                trial_nonce,
+                                temp,
+                                spec_usage_out,
+                            )
+                        )
                     continue
 
-                # Message 2 (or single message): Final fused context
+                # Message 2 (or single baseline message): Final fused context
                 fused_doc_ids = [doc.doc_id for doc in request.fused_docs]
-                top_docs = fused_doc_ids[:5]
+                top_docs = fused_doc_ids[:k]
 
-                if spec_task is not None and not spec_task.done():
-                    # Reconcile SPHP speculative prefill with final fused docs
-                    intersection = set(provisional_docs[:5]) & set(top_docs)
-                    sphp_overlap = len(intersection) / 5.0
+                if spec_task is not None:
+                    spec_mode = req_mode
+                    intersection = set(provisional_docs) & set(top_docs)
+                    sphp_overlap = len(intersection) / float(max(1, k))
 
-                    if sphp_overlap >= 0.5:
-                        sphp_hit = True
-                        logger.info("[%s] SPHP HIT! overlap=%.2f (matched %d/5 docs)",
-                                    query_id, sphp_overlap, len(intersection))
+                    if spec_mode == "delta":
+                        if sphp_overlap >= threshold:
+                            sphp_hit = True
+                            spec_res = await spec_task
+                            spec_prefill_ms = float(spec_res.get("prefill_ms", 0.0))
+                            spec_prompt_tokens = int(spec_res.get("prompt_tokens", 0))
+                            logger.info(
+                                "[%s] SPHP-Delta HIT! overlap=%.2f spec_prefill=%.1fms spec_tokens=%d",
+                                query_id, sphp_overlap, spec_prefill_ms, spec_prompt_tokens,
+                            )
+                        else:
+                            sphp_hit = False
+                            wasted_prefill_ms = (time.perf_counter() - spec_start) * 1000.0
+                            if not spec_task.done():
+                                spec_task.cancel()
+                            with suppress(asyncio.CancelledError, Exception):
+                                spec_res = await spec_task
+                                if isinstance(spec_res, dict):
+                                    spec_prefill_ms = float(spec_res.get("prefill_ms", 0.0))
+                                    spec_prompt_tokens = int(spec_res.get("prompt_tokens", 0))
+                            spec_task = None
+                            logger.info(
+                                "[%s] SPHP-Delta MISS! overlap=%.2f < %.2f. Falling back after %.1fms",
+                                query_id, sphp_overlap, threshold, wasted_prefill_ms,
+                            )
                     else:
-                        sphp_hit = False
-                        wasted_prefill_ms = (time.perf_counter() - spec_start) * 1000.0
-                        spec_task.cancel()
-                        with suppress(asyncio.CancelledError):
-                            await spec_task
-                        spec_task = None
-                        spec_queue = None
-                        logger.info("[%s] SPHP MISS! overlap=%.2f. Aborted prefill after %.1fms",
-                                    query_id, sphp_overlap, wasted_prefill_ms)
-                elif spec_task is not None and spec_task.done():
-                    intersection = set(provisional_docs[:5]) & set(top_docs)
-                    sphp_overlap = len(intersection) / 5.0
-                    if sphp_overlap >= 0.5:
-                        sphp_hit = True
-                    else:
-                        sphp_hit = False
-                        wasted_prefill_ms = (time.perf_counter() - spec_start) * 1000.0
-                        spec_task = None
-                        spec_queue = None
+                        if sphp_overlap >= threshold:
+                            sphp_hit = True
+                            logger.info(
+                                "[%s] SPHP-Commit HIT! overlap=%.2f (%d/%d docs)",
+                                query_id, sphp_overlap, len(intersection), k,
+                            )
+                        else:
+                            sphp_hit = False
+                            wasted_prefill_ms = (time.perf_counter() - spec_start) * 1000.0
+                            if not spec_task.done():
+                                spec_task.cancel()
+                            with suppress(asyncio.CancelledError):
+                                await spec_task
+                            spec_task = None
+                            spec_queue = None
+                            logger.info(
+                                "[%s] SPHP-Commit MISS! overlap=%.2f < %.2f. Aborted prefill after %.1fms",
+                                query_id, sphp_overlap, threshold, wasted_prefill_ms,
+                            )
 
                 start_time = time.perf_counter()
                 first_token = True
                 ttft_ms = 0.0
+                node_a_gen_ttft_ms = 0.0
+                usage_out: dict[str, int] = {}
 
-                if sphp_hit and spec_queue is not None:
-                    # Stream tokens out of speculative queue
+                if spec_task is not None and spec_mode == "commit" and sphp_hit and spec_queue is not None:
+                    # Stream tokens out of speculative commit queue
+                    context_docs_count = len(sparse_passages)
                     while True:
                         msg_type, val = await spec_queue.get()
                         if msg_type == "done":
@@ -376,6 +562,7 @@ class GenerationOrchestratorServicer(hybrid_coordination_pb2_grpc.GenerationOrch
                             break
                         if first_token:
                             ttft_ms = (time.perf_counter() - start_time) * 1000.0
+                            node_a_gen_ttft_ms = ttft_ms
                             first_token = False
                         else:
                             ttft_ms = 0.0
@@ -391,18 +578,41 @@ class GenerationOrchestratorServicer(hybrid_coordination_pb2_grpc.GenerationOrch
                         )
                         await context.write(token_msg)
                         tokens_sent += 1
+                    usage_out = dict(spec_usage_out)
+                    spec_prompt_tokens = int(spec_usage_out.get("prompt_tokens", 0))
                 else:
-                    # Direct generation with final fused context
-                    t_hyd_start = time.perf_counter()
-                    context_text = await get_document_texts(top_docs)
-                    t_hydration_ms = (time.perf_counter() - t_hyd_start) * 1000.0
+                    if spec_mode == "delta" and sphp_hit:
+                        sparse_set = set(provisional_docs)
+                        delta_ids = [d for d in top_docs if d not in sparse_set]
+                        delta_passages = await get_document_list(delta_ids) if delta_ids else []
+                        assert_delta_prefix_invariant(
+                            query_text, sparse_passages, delta_passages, trial_nonce=trial_nonce
+                        )
+                        final_passages = sparse_passages + delta_passages
+                        delta_docs_count = len(delta_passages)
+                    else:
+                        final_passages = await get_document_list(top_docs)
+                        delta_docs_count = 0
 
-                    system_instruction = "You are a helpful assistant. Use the provided context to answer the user's question."
-                    prompt = f"System:\n{system_instruction}\n\nContext:\n{context_text}\n\nUser Query:\n{query_text}\n\nAssistant:"
+                    context_docs_count = len(final_passages)
+                    context_text = "\n\n".join(final_passages)
+                    prompt = (
+                        f"System:\n{SYSTEM_INSTRUCTION}\n\nContext:\n{context_text}"
+                        f"\n\nUser Query:\n{query_text}\n\nAssistant:"
+                    )
 
-                    async for chunk in _llm_stream_generator(prompt, context_text, query_text):
+                    async for chunk in _llm_stream_generator(
+                        prompt,
+                        context_text,
+                        query_text,
+                        passages=final_passages,
+                        trial_nonce=trial_nonce,
+                        temperature=temp,
+                        usage_out=usage_out,
+                    ):
                         if first_token:
                             ttft_ms = (time.perf_counter() - start_time) * 1000.0
+                            node_a_gen_ttft_ms = ttft_ms
                             first_token = False
                         else:
                             ttft_ms = 0.0
@@ -420,10 +630,12 @@ class GenerationOrchestratorServicer(hybrid_coordination_pb2_grpc.GenerationOrch
                         tokens_sent += 1
 
                 total_gen_ms = (time.perf_counter() - start_time) * 1000.0
-                decode_ms = max(total_gen_ms - ttft_ms, 0.001)
+                decode_ms = max(total_gen_ms - node_a_gen_ttft_ms, 0.001)
                 tps = (tokens_sent - 1) / (decode_ms / 1000.0) if tokens_sent > 1 else 0.0
+                prompt_tokens = int(usage_out.get("prompt_tokens", 0))
+                cached_tokens = int(usage_out.get("cached_tokens", 0))
 
-                # Send final sentinel token
+                # Send final sentinel token with complete telemetry
                 final_token = hybrid_coordination_pb2.GenerationToken(
                     query_id=query_id,
                     token="",
@@ -432,12 +644,19 @@ class GenerationOrchestratorServicer(hybrid_coordination_pb2_grpc.GenerationOrch
                     sphp_hit=sphp_hit,
                     sphp_overlap=sphp_overlap,
                     wasted_prefill_ms=wasted_prefill_ms,
+                    prompt_tokens=prompt_tokens,
+                    cached_tokens=cached_tokens,
+                    delta_docs_count=delta_docs_count,
+                    spec_prefill_ms=spec_prefill_ms,
+                    context_docs_count=context_docs_count,
+                    node_a_gen_ttft_ms=node_a_gen_ttft_ms,
+                    spec_prompt_tokens=spec_prompt_tokens,
                 )
                 await context.write(final_token)
 
                 logger.info(
-                    "[%s] live generation complete tokens=%d ttft=%.1fms decode=%.1fms throughput=%.1f tps sphp_hit=%s overlap=%.2f",
-                    query_id, tokens_sent, ttft_ms, decode_ms, tps, sphp_hit, sphp_overlap,
+                    "[%s] complete mode=%s tokens=%d gen_ttft=%.1fms prompt_tok=%d cached_tok=%d delta_docs=%d sphp_hit=%s ov=%.2f",
+                    query_id, spec_mode, tokens_sent, node_a_gen_ttft_ms, prompt_tokens, cached_tokens, delta_docs_count, sphp_hit, sphp_overlap,
                 )
                 break  # Process only the first request sequence
 
@@ -445,6 +664,8 @@ class GenerationOrchestratorServicer(hybrid_coordination_pb2_grpc.GenerationOrch
             logger.error("[%s] GenerateStream error: %s", query_id, e, exc_info=True)
             if spec_task and not spec_task.done():
                 spec_task.cancel()
+                with suppress(asyncio.CancelledError, Exception):
+                    await spec_task
             raise
 
 
@@ -459,11 +680,11 @@ async def run_grpc_server():
         GenerationOrchestratorServicer(), server
     )
 
-    port = server.add_insecure_port("0.0.0.0:50052")
+    port = server.add_insecure_port(f"0.0.0.0:{config.GRPC_PORT}")
     if port == 0:
-        raise RuntimeError("Failed to bind Node A gRPC server to port 50052")
+        raise RuntimeError(f"Failed to bind Node A gRPC server to port {config.GRPC_PORT}")
     await server.start()
-    logger.info("gRPC server listening on 0.0.0.0:50052")
+    logger.info("gRPC server listening on 0.0.0.0:%s", config.GRPC_PORT)
     try:
         await server.wait_for_termination()
     finally:
@@ -481,8 +702,8 @@ def run_servers():
 
         config_uvicorn = uvicorn.Config(
             app=app,
-            host="0.0.0.0",
-            port=8001,
+            host=config.HOST,
+            port=config.PORT,
             log_level="info",
         )
         server = uvicorn.Server(config_uvicorn)

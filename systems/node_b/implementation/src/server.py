@@ -281,6 +281,17 @@ def _resolve_mode_and_k(req: "QueryRequest") -> tuple[str, int]:
             status_code=400,
             detail=f"Invalid mode '{req.mode}'. Must be one of: hybrid, sparse, dense.",
         )
+    sphp_mode = (req.sphp_mode or "commit").strip().lower()
+    if sphp_mode not in ("commit", "delta"):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid sphp_mode '{req.sphp_mode}'. Must be one of: commit, delta.",
+        )
+    if not (0.0 <= float(req.overlap_threshold) <= 1.0):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid overlap_threshold '{req.overlap_threshold}'. Must be in [0.0, 1.0].",
+        )
     rrf_k = req.rrf_k if (req.rrf_k is not None and req.rrf_k > 0) else RRF_K
     return mode, rrf_k
 
@@ -300,19 +311,24 @@ async def stream_to_node_a(
     dense_future: Any = None,
     rrf_k: int = RRF_K,
     meta: dict | None = None,
+    sphp_mode: str = "commit",
+    overlap_threshold: float = 0.5,
+    context_k: int = TOP_K_DOCS,
+    trial_nonce: str = "",
+    temperature: float | None = None,
 ) -> asyncio.Queue:
     """
     Open bidirectional gRPC stream to Node A, send context,
     and yield generated tokens into a queue for downstream consumption.
 
-    Supports SPHP (Speculative Progressive Hydration & Prefill):
-    If dense_future is provided, message 1 (sparse hint) is dispatched
-    immediately on the stream at t_sparse (~150ms). When dense_future
-    completes, RRF fusion is computed and message 2 (final fused docs)
-    is dispatched on the same stream for Node A to reconcile.
+    Supports SPHP-Commit ("commit") and SPHP-Delta ("delta").
     """
     token_queue = asyncio.Queue(maxsize=256)
     target = f"{NODE_A_GRPC_HOST}:{NODE_A_GRPC_PORT}"
+    eff_k = max(1, int(context_k or TOP_K_DOCS))
+    eff_mode = (sphp_mode or "commit").strip().lower()
+    has_temp = temperature is not None
+    eff_temp = float(temperature) if has_temp else 0.0
 
     async def _stream_worker():
         nonlocal fused_doc_ids, t_dense_ms, t_fusion_ms
@@ -330,7 +346,7 @@ async def stream_to_node_a(
                             rrf_score=0.0,
                             rank=rank,
                         )
-                        for rank, doc_id in enumerate(sparse_doc_ids[:TOP_K_DOCS], start=1)
+                        for rank, doc_id in enumerate(sparse_doc_ids[:eff_k], start=1)
                     ]
                     hint_req = hybrid_coordination_pb2.HybridContextRequest(
                         query_id=query_id,
@@ -338,9 +354,18 @@ async def stream_to_node_a(
                         fused_docs=sparse_docs,
                         t_sparse_ms=t_sparse_ms,
                         is_sparse_hint=True,
+                        sphp_mode=eff_mode,
+                        overlap_threshold=float(overlap_threshold),
+                        has_overlap_threshold=True,
+                        context_k=eff_k,
+                        trial_nonce=trial_nonce,
+                        temperature=eff_temp,
+                        has_temperature=has_temp,
                     )
-                    logger.info("[%s] SPHP: Dispatched early SparseHint (%d docs) to Node A",
-                                query_id, len(sparse_docs))
+                    logger.info(
+                        "[%s] SPHP(%s): Dispatched early SparseHint (%d docs, k=%d) to Node A",
+                        query_id, eff_mode, len(sparse_docs), eff_k,
+                    )
                     await request_queue.put(hint_req)
 
                     # Await dense retrieval completing in background
@@ -353,13 +378,22 @@ async def stream_to_node_a(
                         meta["fused_ids"] = fused_doc_ids
                         meta["t_dense_ms"] = t_dense_ms
                         meta["t_fusion_ms"] = t_fusion_ms
+                elif dense_future is not None:
+                    dense_ids, t_dense_ms = await dense_future
+                    fused_doc_ids = list(dense_ids)
+                    t_fusion_ms = 0.0
+                    if meta is not None:
+                        meta["dense_ids"] = dense_ids
+                        meta["fused_ids"] = fused_doc_ids
+                        meta["t_dense_ms"] = t_dense_ms
+                        meta["t_fusion_ms"] = t_fusion_ms
 
                 # Final fused context
                 active_fused = fused_doc_ids or []
-                if len(active_fused) > TOP_K_DOCS:
+                if len(active_fused) > eff_k:
                     logger.debug(
                         "[%s] Truncating fused docs to top %d (dropped %d)",
-                        query_id, TOP_K_DOCS, len(active_fused) - TOP_K_DOCS,
+                        query_id, eff_k, len(active_fused) - eff_k,
                     )
                 fused_docs = [
                     hybrid_coordination_pb2.FusedDocument(
@@ -367,7 +401,7 @@ async def stream_to_node_a(
                         rrf_score=0.0,
                         rank=rank,
                     )
-                    for rank, doc_id in enumerate(active_fused[:TOP_K_DOCS], start=1)
+                    for rank, doc_id in enumerate(active_fused[:eff_k], start=1)
                 ]
 
                 final_req = hybrid_coordination_pb2.HybridContextRequest(
@@ -378,9 +412,16 @@ async def stream_to_node_a(
                     t_dense_ms=t_dense_ms,
                     t_fusion_ms=t_fusion_ms,
                     is_sparse_hint=False,
+                    sphp_mode=eff_mode,
+                    overlap_threshold=float(overlap_threshold),
+                    has_overlap_threshold=True,
+                    context_k=eff_k,
+                    trial_nonce=trial_nonce,
+                    temperature=eff_temp,
+                    has_temperature=has_temp,
                 )
-                logger.info("[%s] SPHP: Dispatched final context (%d docs) to Node A",
-                            query_id, len(fused_docs))
+                logger.info("[%s] SPHP(%s): Dispatched final context (%d docs) to Node A",
+                            query_id, eff_mode, len(fused_docs))
                 await request_queue.put(final_req)
                 await request_queue.put(None)  # Sentinel to end stream
 
@@ -393,21 +434,32 @@ async def stream_to_node_a(
                         break
                     yield req
 
-            logger.info("[%s] Streaming context to Node A at %s (sphp=%s)",
-                        query_id, target, dense_future is not None)
+            logger.info("[%s] Streaming context to Node A at %s (sphp=%s mode=%s k=%d)",
+                        query_id, target, dense_future is not None, eff_mode, eff_k)
             try:
                 async for token in stub.GenerateStream(request_iterator()):
                     if meta is not None:
-                        if token.sphp_hit:
-                            meta["sphp_hit"] = True
-                            meta["sphp_overlap"] = round(token.sphp_overlap, 2)
-                        elif "sphp_hit" not in meta and token.sphp_overlap > 0:
-                            meta["sphp_hit"] = False
-                            meta["sphp_overlap"] = round(token.sphp_overlap, 2)
-                        if token.wasted_prefill_ms > 0:
-                            meta["wasted_prefill_ms"] = round(token.wasted_prefill_ms, 2)
+                        if dense_future is not None:
+                            if token.sphp_hit:
+                                meta["sphp_hit"] = True
+                                meta["sphp_overlap"] = round(token.sphp_overlap, 4)
+                            elif token.is_final or "sphp_hit" not in meta:
+                                meta["sphp_hit"] = bool(token.sphp_hit)
+                                meta["sphp_overlap"] = round(token.sphp_overlap, 4)
+                            if token.wasted_prefill_ms > 0:
+                                meta["wasted_prefill_ms"] = round(token.wasted_prefill_ms, 2)
 
                     if token.is_final:
+                        if meta is not None:
+                            meta["prompt_tokens"] = int(token.prompt_tokens)
+                            meta["cached_tokens"] = int(token.cached_tokens)
+                            meta["spec_prompt_tokens"] = int(token.spec_prompt_tokens)
+                            meta["delta_docs_count"] = int(token.delta_docs_count)
+                            meta["spec_prefill_ms"] = round(float(token.spec_prefill_ms), 2)
+                            meta["context_docs_count"] = int(token.context_docs_count)
+                            meta["node_a_gen_ttft_ms"] = round(float(token.node_a_gen_ttft_ms), 2)
+                            if dense_future is not None and token.wasted_prefill_ms == 0:
+                                meta.setdefault("wasted_prefill_ms", 0.0)
                         await token_queue.put(None)  # Sentinel
                         break
                     if token.token:
@@ -457,6 +509,16 @@ class QueryRequest(BaseModel):
     # SPHP (Speculative Progressive Hydration & Prefill): dispatch sparse
     # hint early while dense leg runs in background. Default false.
     sphp: bool = False
+    # SPHP variant: "commit" (speculative full gen) or "delta" (APC KV prefix append)
+    sphp_mode: str = "commit"
+    # Overlap threshold theta in [0.0, 1.0] for hit vs miss reconciliation
+    overlap_threshold: float = 0.5
+    # Number of top passages retained in context (K)
+    context_k: int = TOP_K_DOCS
+    # Cache-isolation nonce for paired arm comparisons
+    trial_nonce: str = ""
+    # Optional sampling temperature override (None uses Node A default)
+    temperature: float | None = None
 
 
 @app.post("/query")
@@ -473,11 +535,13 @@ async def query_endpoint(
     k = req.top_k or DEFAULT_TOP_K
     query_text = req.query.strip()
     mode, rrf_k = _resolve_mode_and_k(req)
+    sphp_mode = (req.sphp_mode or "commit").strip().lower()
+    context_k = max(1, int(req.context_k or TOP_K_DOCS))
     delay_seconds = max(simulate_wan_delay_ms or 0, 0) / 1000.0
 
     t0 = time.perf_counter()
-    logger.info("[%s] Pipeline start | mode=%s rrf_k=%d sphp=%s query='%s'",
-                query_id, mode, rrf_k, req.sphp, query_text[:60])
+    logger.info("[%s] Pipeline start | mode=%s rrf_k=%d sphp=%s sphp_mode=%s ctx_k=%d query='%s'",
+                query_id, mode, rrf_k, req.sphp, sphp_mode, context_k, query_text[:60])
 
     if delay_seconds > 0:
         logger.info("[%s] Simulating WAN delay: %.0f ms", query_id, delay_seconds * 1000)
@@ -497,6 +561,11 @@ async def query_endpoint(
             dense_future=dense_future,
             rrf_k=rrf_k,
             meta=meta,
+            sphp_mode=sphp_mode,
+            overlap_threshold=float(req.overlap_threshold),
+            context_k=context_k,
+            trial_nonce=req.trial_nonce,
+            temperature=req.temperature,
         )
         final_ids = sparse_ids
         dense_ids, fused_ids = [], []
@@ -525,6 +594,11 @@ async def query_endpoint(
             t_dense_ms=t_dense_ms,
             t_fusion_ms=t_fusion_ms,
             meta=meta,
+            sphp_mode=sphp_mode,
+            overlap_threshold=float(req.overlap_threshold),
+            context_k=context_k,
+            trial_nonce=req.trial_nonce,
+            temperature=req.temperature,
         )
 
     first_token = True
@@ -579,9 +653,17 @@ class BenchmarkResponse(BaseModel):
     # answer_preview stays capped at 120 chars for logs/UI.
     answer_full: str = ""
     sphp: bool = False
+    sphp_mode: str = "commit"
     sphp_hit: bool | None = None
     sphp_overlap: float | None = None
     wasted_prefill_ms: float | None = None
+    prompt_tokens: int = 0
+    cached_tokens: int = 0
+    spec_prompt_tokens: int = 0
+    delta_docs_count: int = 0
+    spec_prefill_ms: float = 0.0
+    context_docs_count: int = 0
+    node_a_gen_ttft_ms: float = 0.0
 
 
 @app.post("/query/benchmark", response_model=BenchmarkResponse)
@@ -597,11 +679,13 @@ async def benchmark_endpoint(
     k = req.top_k or DEFAULT_TOP_K
     query_text = req.query.strip()
     mode, rrf_k = _resolve_mode_and_k(req)
+    sphp_mode = (req.sphp_mode or "commit").strip().lower()
+    context_k = max(1, int(req.context_k or TOP_K_DOCS))
     delay_seconds = max(simulate_wan_delay_ms or 0, 0) / 1000.0
 
     t0 = time.perf_counter()
-    logger.info("[%s] Benchmark query start | mode=%s rrf_k=%d sphp=%s query='%s'",
-                query_id, mode, rrf_k, req.sphp, query_text[:60])
+    logger.info("[%s] Benchmark query start | mode=%s rrf_k=%d sphp=%s sphp_mode=%s ctx_k=%d query='%s'",
+                query_id, mode, rrf_k, req.sphp, sphp_mode, context_k, query_text[:60])
 
     if delay_seconds > 0:
         logger.info("[%s] Simulating WAN delay: %.0f ms", query_id, delay_seconds * 1000)
@@ -621,6 +705,11 @@ async def benchmark_endpoint(
             dense_future=dense_future,
             rrf_k=rrf_k,
             meta=meta,
+            sphp_mode=sphp_mode,
+            overlap_threshold=float(req.overlap_threshold),
+            context_k=context_k,
+            trial_nonce=req.trial_nonce,
+            temperature=req.temperature,
         )
         final_ids = sparse_ids
         dense_ids, fused_ids = [], []
@@ -662,6 +751,7 @@ async def benchmark_endpoint(
                 decode_tps=0,
                 answer_preview="",
                 sphp=False,
+                sphp_mode=sphp_mode,
             )
 
         token_queue = await stream_to_node_a(
@@ -672,6 +762,11 @@ async def benchmark_endpoint(
             t_dense_ms=t_dense_ms,
             t_fusion_ms=t_fusion_ms,
             meta=meta,
+            sphp_mode=sphp_mode,
+            overlap_threshold=float(req.overlap_threshold),
+            context_k=context_k,
+            trial_nonce=req.trial_nonce,
+            temperature=req.temperature,
         )
 
     first_token_time = None
@@ -708,6 +803,13 @@ async def benchmark_endpoint(
         "decode_ms": round(decode_ms, 2),
         "total_ms": round(total_ms, 2),
         "simulated_wan_ms": round(delay_seconds * 1000, 2),
+        "prompt_tokens": meta.get("prompt_tokens", 0),
+        "cached_tokens": meta.get("cached_tokens", 0),
+        "spec_prompt_tokens": meta.get("spec_prompt_tokens", 0),
+        "delta_docs_count": meta.get("delta_docs_count", 0),
+        "spec_prefill_ms": meta.get("spec_prefill_ms", 0.0),
+        "context_docs_count": meta.get("context_docs_count", 0),
+        "node_a_gen_ttft_ms": meta.get("node_a_gen_ttft_ms", 0.0),
     }
     if meta.get("sphp_hit") is not None:
         timings["sphp_hit"] = meta["sphp_hit"]
@@ -726,14 +828,18 @@ async def benchmark_endpoint(
             "mode": mode,
             "rrf_k": rrf_k,
             "timings": timings,
-            "fused_docs": fused_ids[:10],
-            "sparse_doc_ids": sparse_ids[:10],
-            "dense_doc_ids": dense_ids[:10],
+            "fused_docs": fused_ids[:max(10, context_k)],
+            "sparse_doc_ids": sparse_ids[:max(10, context_k)],
+            "dense_doc_ids": dense_ids[:max(10, context_k)],
             "token_count": token_count,
             "decode_tps": round(tps, 2),
             "sphp": req.sphp,
+            "sphp_mode": sphp_mode if req.sphp else "none",
             "sphp_hit": meta.get("sphp_hit"),
             "sphp_overlap": meta.get("sphp_overlap"),
+            "prompt_tokens": meta.get("prompt_tokens", 0),
+            "cached_tokens": meta.get("cached_tokens", 0),
+            "delta_docs_count": meta.get("delta_docs_count", 0),
         }) + "\n")
 
     return BenchmarkResponse(
@@ -751,9 +857,17 @@ async def benchmark_endpoint(
         answer_preview=preview,
         answer_full=answer,
         sphp=req.sphp,
+        sphp_mode=sphp_mode if req.sphp else "none",
         sphp_hit=meta.get("sphp_hit"),
         sphp_overlap=meta.get("sphp_overlap"),
         wasted_prefill_ms=meta.get("wasted_prefill_ms"),
+        prompt_tokens=meta.get("prompt_tokens", 0),
+        cached_tokens=meta.get("cached_tokens", 0),
+        spec_prompt_tokens=meta.get("spec_prompt_tokens", 0),
+        delta_docs_count=meta.get("delta_docs_count", 0),
+        spec_prefill_ms=meta.get("spec_prefill_ms", 0.0),
+        context_docs_count=meta.get("context_docs_count", 0),
+        node_a_gen_ttft_ms=meta.get("node_a_gen_ttft_ms", 0.0),
     )
 
 
