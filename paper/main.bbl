@@ -172,8 +172,7 @@ W.~Jiang, S.~Zhang, B.~Han, J.~Wang, B.~Wang, and T.~Kraska, ``{PipeRAG}: Fast
 \bibitem{jin2024ragcache}
 C.~Jin, Z.~Zhang, X.~Jiang, F.~Liu, S.~Liu, X.~Liu, and X.~Jin, ``{RAGCache}:
   Efficient knowledge caching for retrieval-augmented generation,'' \emph{ACM
-  Transactions on Computer Systems}, pp. 1--27, 2025, published online 7
-  November 2025.
+  Transactions on Computer Systems}, pp. 1--27, 2025.
 
 \bibitem{omnia2026}
 R.~Fu, S.~Li, Y.~Xu, T.~Wu, Z.~Ma, and J.~Shi, ``Omnia: Efficient {RAG} serving
