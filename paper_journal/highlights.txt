@@ -1,0 +1,5 @@
+- Sparse lexical hints overlap remote dense search with KV prefill in wide-area RAG.
+- SPHP-Commit cuts cold TTFT 23.7-27.6% (two-node) and up to 34.5% under 2% loss.
+- Commit-only speculation lowers Recall@5 (0.423 to 0.314) and doubles abstentions.
+- SPHP-Delta appends missing dense docs onto aligned KV prefixes with full recall.
+- Hybrid SSM/attention APC requires B=816 block alignment for delta KV reuse.

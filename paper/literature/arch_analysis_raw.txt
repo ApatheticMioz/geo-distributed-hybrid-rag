@@ -1,0 +1,379 @@
+=== MOONCAKE (Pages: 23) ===
+KEY ARCHITECTURE/OVERVIEW CAPTIONS:
+  [Page 2] Fig 1: Mooncake Architecture.
+remote location will prolong the TTFT, and a large batch size will lead to a larger TBT. Thus, the
+utilization of both these throughput-oriented optimizations may lead to violations of latency-related
+SLOs.
+According to the above guidelines, we propose a disaggregated design that is centered around
+KVCache for scheduling and optimization. Figure 1 presents our current KVCache-centric disag-
+
+  [Page 5] Fig 4: demonstrates the typical workflow of
+a request. Once tokenizing is finished, the conductor selects a pair of prefill nodes and a decoding
+node, and starts a workflow comprising four steps:
+1) KVCache Reuse: The selected prefill node (group) receives a request that includes the raw input,
+the block IDs of the prefix cache that can be reused, and the block IDs of the full cache allocated
+to the request. It loads the prefix cache from remote CPU memory into GPU memory based on the
+
+  [Page 6] Fig 4: Workflow of inference instances. (∗) For prefill instances, the load and store operations
+of the KVCache layer are performed layer-by-layer and in parallel with the prefill computation to
+mitigate transmission overhead (see §5.2). ( †) For decoding instances, asynchronous loading is
+performed concurrently with GPU decoding to prevent GPU idle time.
+4) Decoding: After all the KVCache is received in the CPU DRAM of the decoding node, the request
+joins the next batch in a continuous batching manner. Conductor pre-selects the decoding node based
+
+  [Page 6] Fig 5: Input and output length distributions in the request trace.
+4 Sampled Real-world Request Trace
+To facilitate further research on LLM serving, we sampled a subset of online request data from a
+1-hour period to create an open-source request trace. To preserve caching relationships between
+requests, we prioritized collecting requests within the same session. The trace dataset comprises
+6
+
+  [Page 14] Fig 10: Instance load when applying Early Rejection and Early Rejection Based on Prediction.
+conditions where resources are scarce and accurate predictions are necessary, making request-level
+predictions particularly difficult.
+System level: In contrast to request-level predictions, system-level predictions do not attempt to
+predict the completion time for individual requests. Instead, they estimate the overall batch count or
+the TBT status for instances after a specified time. This type of prediction is ongoing and requires
+
+  [Page 16] Fig 11: End-to-end experiments of Mooncake and vLLM on the ArXiv Summarization and L-Eval
+datasets
+instances. In real-world clusters, the demand for prefill and decoding instances generally remains
+stable over certain periods, with only minor temporary imbalances. Thus, the proportion of prefill
+and decoding instances can be preset. Future research will explore more flexible deployment and
+conversion methods.
+
+  [Page 16] Fig 12: Although Mooncake employs batch processing, its two-stage
+disaggregation design effectively minimizes the impact of the prefill stage on the decoding stage,
+ensuring it never breaks the TBT SLO. Mooncake demonstrates significantly higher throughput,
+with enhancements ranging from 50% to 525%, while adhering to the same TTFT and TBT SLO
+constraints compared to vLLM.
+16
+
+FIGURE 1 MENTIONS IN BODY TEXT:
+  [Page 2] Figure 1: Mooncake Architecture.
+  [Page 2] KVCache for scheduling and optimization. Figure 1 presents our current KVCache-centric disag-
+  [Page 4] As depicted in Figure 1, Mooncake employs a disaggregated architecture that not only separates prefill
+  [Page 9] size in prefill scheduling, as long as it can contain a single request. As shown in Figure 1, the
+  [Page 13] on prefill and decoding instances, as illustrated in the theoretical example described in Figure 10a.
+  [Page 13] Mooncake. As illustrated in Figure 10b, this framework predicts the decoding load after the prefill
+  [Page 14] Figure 10: Instance load when applying Early Rejection and Early Rejection Based on Prediction.
+  [Page 15] depicted in Figure 11, demonstrate that on the ArXiv Summarization and L-Eval datasets, Mooncake-
+
+==================================================
+
+=== DISTSERVE (Pages: 18) ===
+KEY ARCHITECTURE/OVERVIEW CAPTIONS:
+  [Page 1] Fig 1: Performance when serving an LLM with 13B pa-
+rameters under a synthetic workload with input length = 512
+and output length = 64 on one NVIDIA 80GB A100. Upper:
+The P90 time-to-first-token (TTFT) latency comparing exist-
+ing systems vs. a system serving only the prefill phase. Down:
+The P90 time-per-output-token (TPOT) latency comparing ex-
+
+  [Page 2] Fig 1: illustrates how the P90 TTFT
+and TPOT shift with increasing request rates when serving
+a 13B LLM using existing systems [32], with workload pat-
+tern and two latency constraints set to emulate using LLM to
+generate a short summary for an article. Under the SLO attain-
+ment of 90%, the maximum achievable goodput on a single
+
+  [Page 8] Fig 6: DistServe Runtime System Architecture
+prefill jobs by simply retaining the KV Cache in the GPU
+memory after processing the prompt. Hence, each type of in-
+stance operates at its own pace without complex coordination.
+Replaning. The resource and parallelism plan in DistServe is
+optimized for a specific workload pattern, which may become
+
+  [Page 10] Fig 8: Chatbot application with OPT models on the ShareGPT dataset.
+concerned with two things: the maximum per-GPU goodput
+and the minimal SLO the system can handle. We are partic-
+ularly interested in an SLO attainment of 90% (indicated by
+the vertical lines in all curve plots), but will also vary the
+rate and latency requirements to observe how the SLO attain-
+
+  [Page 10] Fig 8: illustrates that when we gradually increase the
+rate, more requests will violate the latency requirements and
+the SLO attainment decreases. The vertical line shows the
+maximum per-GPU rate the system can handle to meet latency
+requirements for over 90% of the requests.
+On the ShareGPT dataset, DistServe can sustain 2.0×–
+
+  [Page 11] Fig 8: indicates the robustness to
+the changing latency requirements of the two systems. We
+fix the rate and then linearly scale the two latency require-
+ments in Table 1 simultaneously using a parameter called
+SLO Scale. As SLO Scale decreases, the latency requirement
+is more stringent. We aim to observe the most stringent SLO
+
+  [Page 12] Fig 11: Ablation experiments.
+6.4 Ablation Studies
+We study the effectiveness of the two key innovations in
+DistServe: disaggregation and the placement searching algo-
+rithm. In §6.2, we choose the default parallelism setting for
+vLLM following its original paper [32]. So we implement
+
+  [Page 12] Fig 11: shows the performance of the four systems
+when serving OPT-66B on the ShareGPT dataset. "vLLM++"
+has the same performance as "vLLM" because we find the
+default parallelism setting (intra-op=4) has the best per-
+GPU goodput. This further demonstrates the importance
+of disaggregation. The interference between the prefill and
+
+  [Page 18] Fig 14: Code completion and summarization tasks with OPT-66B on HumanEval and LongBench datasets, respectively.
+B DistServe Placements in End-to-end Experi-
+ments
+Table 3 shows the tensor parallelism (TP) and pipeline paral-
+lelism (PP) configurations for prefill and decoding instances
+chosen by DistServe in the end-to-end experiments §6.2.
+
+FIGURE 1 MENTIONS IN BODY TEXT:
+  [Page 1] Figure 1: Performance when serving an LLM with 13B pa-
+  [Page 2] resources. To see this, Figure 1 illustrates how the P90 TTFT
+  [Page 11] Figure 10: Left: Latency breakdown when serving OPT-175B
+  [Page 11] Figure 10(a) shows the latency breakdown for the OPT-
+  [Page 11] sion time shown in Figure 10(b), we observe that over 95%
+  [Page 12] Figure 11: Ablation experiments.
+  [Page 12] Results. Figure 11 shows the performance of the four systems
+  [Page 12] Figure 12: Algorithm Running Time
+
+==================================================
+
+=== SPLITWISE (Pages: 15) ===
+KEY ARCHITECTURE/OVERVIEW CAPTIONS:
+  [Page 5] Fig 10: shows the high-level overview of Splitwise. We
+maintain two separate pools of machines for prompt and token
+processing. A third machine pool, the mixed pool, expands and
+contracts as needed by the workload. All machines are pre-
+loaded with the model of choice. When a new inference request
+arrives, the scheduler allocates it to a pair of machines ( i.e.,
+
+  [Page 6] Fig 10: High-level system diagram of Splitwise.
+machines to the prompt or token pool depending on the
+expected request load and input/output token distributions.
+Machines from the prompt or token pools may be dynamically
+moved into and out of the mixed pool to reduce fragmentation
+and meet SLOs at higher loads. A machine in the mixed pool
+
+  [Page 7] Fig 12: shows an example of the two-
+dimensional search space for the number of prompt and token
+machines under Splitwise-HH for the coding workload (using
+a 2-minute trace). The simulator outputs the various percentiles
+for TTFT, TBT, and E2E latencies. Then, we select the clusters
+that meet the SLOs for each of these metrics and optimize
+
+  [Page 8] Fig 13: Overview of the design of the Splitwise simulator.
+Our implementation of the Splitwise technique assigns
+machines either a prompt role, or a token role. As the
+prompt machine generates the first token, it transfers the KV-
+cache to the token machine using the technique described in
+Section IV-C. We use MSCCL++ [11], an optimized GPU-
+
+FIGURE 1 MENTIONS IN BODY TEXT:
+  [Page 2] Figure 1 shows an example of generative LLM inference.
+  [Page 2] Fig. 1: An LLM inference example.
+  [Page 5] Figure 10 shows the high-level overview of Splitwise. We
+  [Page 5] in Figure 10. The cluster-level scheduler (CLS) 1 is respon-
+  [Page 6] Fig. 10: High-level system diagram of Splitwise.
+  [Page 6] Fig. 11: Optimizing KV-cache transfer in Splitwise.
+  [Page 6] token machine 5 (shown in Figure 10) to complete the
+  [Page 6] Figure 11a shows the Gantt chart for the prompt phase, the
+
+==================================================
+
+=== HELIX (Pages: 17) ===
+KEY ARCHITECTURE/OVERVIEW CAPTIONS:
+  [Page 7] Fig 3: Helix overview. In Helix, the coordinator plans model placement as described in Sec. 4.4. We only need to run
+model placement once for each cluster. When a new request arrives, the coordinator node runs Helix scheduler to assign it a
+per-request pipeline and sends it to the first node in the pipeline. Each compute node in the pipeline performs inference on the
+request on the layers it is responsible for and sends the (output for the) request to the next node in the pipeline. When the last
+node in the pipeline finishes performing inference on its layers, it will send the output token for the request to the coordinator
+(Worker Finished). The coordinator schedules generation of the next token for the request using the same pipeline.
+
+  [Page 8] Fig 4: Topology graph of a cluster, where each vertex is a
+compute node, and each edge is a valid network connection.
+Numbers over edges represent the flow over the network
+connection in the max flow solution. The pipelines used to
+schedule requests 1 and 2 are shown on the right.
+5 Helix Runtime
+
+  [Page 8] Fig 3: shows the overview of Helix.
+5.1 Scheduler Design: Per-Request Pipelines
+To infer a request in the cluster, the scheduler needs to assign
+a pipeline for the request. The pipeline contains a sequence
+of stages, where each stage specifies a compute node and
+the layers to infer on the compute node. A valid pipeline
+
+  [Page 8] Fig 4: shows
+the scheduling of two requests. After setting the request’s
+pipeline, the coordinator node sends the request to the first
+compute node in the pipeline to begin inference. During
+inference, Helix adopts a dynamic batching strategy where
+each node includes all requests received during the process-
+
+  [Page 10] Fig 8: High GPU-heterogeneity clusters setup: (a)
+decode throughput, (b - c) prompt and decode latency for
+online serving. "H" stands for Helix, "S" stands for Swarm.
+minimizes the pipeline depth and leaves enough VRAM for
+KV-cache, both of which are crucial to performance.
+Metrics. For offline serving, we report averagedecode through-
+
+  [Page 10] Fig 6: shows
+the results. For LLaMA 30B, each GPU type has enough nodes
+to serve at least one individual pipeline. The best model
+placement discovered by Helix serves three replicas of the
+model, each with one type of GPU. As a result, Helix and SP
+achieve similar performance: Helix has 4% and 14% higher
+
+  [Page 11] Fig 7: shows the re-
+sults. Although this setup involves the same set of GPUs as
+the single cluster, the slow inter-cluster network causes all
+methods to have lower throughput and higher latency.
+For LLaMA 30B, the best model placement found by He-
+lix still consists of three pipelines served by three types of
+
+  [Page 11] Fig 8: shows the results. In this cluster, V100, T4, and T4×2 nodes
+cannot form serving pipelines by themselves. We report the
+throughput without those machines for SP. We also try to
+build a mixed pipeline using those machines and report the
+number with the mixed pipeline as SP+. Compared with
+Swarm, SP and SP+, Helix achieves 1.37×, 2.91×, and 2.24×
+
+FIGURE 1 MENTIONS IN BODY TEXT:
+  [Page 4] Figure 1. Examples of sub-optimal model placement and request schedule. 1a) all GPUs and network condition in this example.
+  [Page 5] the clusters are shown in Fig. 1a. There are two regions with
+  [Page 5] will be as Fig. 1b. In this plan, although the last pipeline
+  [Page 5] at each pipeline stage, as shown in Fig. 1c, the solution can
+  [Page 5] creates congestion on the A100’s send side. Instead, Fig. 1d
+  [Page 12] Figure 10. (a) Comparing different request scheduling methods with offline serving of LLaMA 70B. (b) A case study that
+  [Page 12] lix. Fig. 10a shows the decode throughput. Compared with
+  [Page 12] Figure 11. Ablation study on MILP optimization.
+
+==================================================
+
+=== PIPERAG (Pages: 15) ===
+KEY ARCHITECTURE/OVERVIEW CAPTIONS:
+  [Page 1] Fig 1: The foundation of PipeRAG is established on three obser-
+vations centered on performance. Firstly, the dependen-
+cies between retrievals and LLM inferences lead to hard-
+ware underutilization, with either the inference or retrieval
+system being idle at any given time during the generation
+process (O1). Secondly, the inference latency per token
+
+  [Page 2] Fig 1: Based on three performance-centric observations (O1∼O3), PipeRAG combines a system-aware algorithm integrating pipeline
+parallelism (S1) with flexible retrieval intervals (S2) and an algorithm-aware retrieval system guided by a performance model (S3).
+increasing end-to-end generation latency (S3).
+Our evaluation of PipeRAG, involving various evaluation
+datasets and using large databases based with up to 200
+billion tokens, clearly illustrates its efficiency in both gen-
+
+  [Page 3] Fig 1: illustrates this inefficiency using RETRO as a rep-
+resentative example: due to the dependencies, either the
+inference or retrieval system is idle at any given time during
+the generation process, leading to hardware inefficiencies.
+O2: Increasing inference time with sequence length. In a
+standard transformer neural network (Vaswani et al., 2017),
+
+  [Page 4] Fig 1: visualizes the relationship between search quality
+and latency (Jegou et al., 2010). As the search space expands
+(number of scanned database vectors), the search quality
+(recall of the retrieval) gradually improves until reaching
+a plateau where the nearest neighbors are likely found. Si-
+multaneously, the search cost (latency) grows linearly with
+
+  [Page 4] Fig 1: S2: Flexible retrieval intervals. RETRO utilizes a fixed
+retrieval interval of m = 64, aligning with the generation
+chunk size, database token chunk size, and query window
+size. However, the effectiveness of pipeline parallelism (S1)
+4
+
+  [Page 5] Fig 3: Attention mechanisms and query windows in PipeRAG.
+is maximized when the retrieval and inference subsystems
+have similar latencies — generating m = 64 tokens does
+not always consume similar time as one retrieval.
+In order to improve the effectiveness of pipeline parallelism,
+PipeRAG supports alternative retrieval intervals m′ and
+
+  [Page 6] Fig 4: The effect of database sizes and retrieval strategies on language modeling perplexity (lower perplexity means higher quality).
+Figure 5. Perplexity of retrieval-augmented generation when applying various retrieval intervals and search space configurations (nprobe).
+4. Evaluation
+4.1. Experimental Setup
+We briefly introduce our experimental setup below and leave
+more details in Appendix B.
+
+  [Page 6] Fig 5: compares the perplexity between PipeRAG and
+RETRO across various retrieval configurations. We assess
+PipeRAG with different retrieval intervals, setting the search
+space through nprobe, which represents the number of
+scanned vector lists per query in the IVF index. As shown
+in Figure 5, both PipeRAG and RETRO show reduced per-
+
+  [Page 7] Fig 6: compares the Pareto frontiers of the performance-
+quality (latency-perplexity) trade-offs between PipeRAG
+and RETRO . For RETRO , we manipulate the search space
+by tuning nprobe. For PipeRAG, we explore a range of
+retrieval intervals in conjunction with either a fixed search
+space or the performance-model-driven search space se-
+
+  [Page 7] Fig 7: illustrates the projected performance trends of
+PipeRAG across a range of system and hardware configura-
+tions. Considering the rapid advancements in hardware ac-
+celerators, we expect shifts in performance of both retrieval
+and inference systems over years. To analyze PipeRAG’s ef-
+fectiveness on future hardware, we model the latency of
+
+  [Page 7] Fig 7: demonstrates the gener-
+ation latency when the inference system becomes 4× and
+16× faster, while the second row examines the effects of ac-
+celerated retrieval. Across all scenarios, PipeRAG achieves
+superior efficiency compared to RETRO . When either sys-
+tem experiences an order of magnitude speedup (e.g., 16×),
+
+  [Page 8] Fig 7: Trends in PipeRAG efficiency when deployed on future
+hardware that enables faster retrieval or inference.
+effectiveness of pipeline parallelism peaks when both sys-
+tem components have comparable latencies and diminishes
+when one component significantly outpaces the other.
+Takeaway 5: PipeRAG outperforms RETRO in effi-
+
+  [Page 8] Fig 8: compares the performance-quality Pareto-frontier
+between PipeRAG and RETRO +. Both models use retrieval
+intervals ranging from 8 to 64. While RETRO +, benefit-
+ing from flexible intervals, matches PipeRAG in perplex-
+ity, PipeRAG consistently achieves lower latency given the
+same perplexity. This is attributed to the proposed pipeline
+
+  [Page 8] Fig 8: Even if the baseline model supports flexible retrieval
+intervals (RETRO +), PipeRAG still significantly outperforms it in
+efficiency thanks to the proposed pipeline parallelism.
+Takeaway 6: Pipeline parallelism is essential to
+achieve superior RAG efficiency, as PipeRAG out-
+performs RETRO + that supports flexible retrieval in-
+
+  [Page 12] Fig 9: illustrates the example, wherein the model is asked to describe a high-impact machine learning paper. In crafting
+its response, the model uses the Transformer neural network (Vaswani et al., 2017) as the target paper, covering several
+aspects related to the paper. The narrative evolves from a brief introduction of the model, through its impacts on various
+natural language processing tasks, to its influence on subsequent research, its cross-disciplinary applications, and ultimately,
+to emerging trends in research. Given these shifts in topic, the content initially retrieved about the Transformer architecture
+might lose relevance in the context of discussing future research trends. Therefore, periodic retrievals, in this instance, are
+
+FIGURE 1 MENTIONS IN BODY TEXT:
+  [Page 1] algorithm-aware retrieval system as overviewed in Figure 1.
+  [Page 2] Figure 1. Based on three performance-centric observations (O1∼O3), PipeRAG combines a system-aware algorithm integrating pipeline
+  [Page 3] Figure 1 illustrates this inefficiency using RETRO as a rep-
+  [Page 4] Figure 1 visualizes the relationship between search quality
+  [Page 4] dencies as illustrated in Figure 1: instead of depending on
+  [Page 4] thus enabling pipeline parallelism as shown in Figure 1.
+  [Page 4] the first chunk C1, as illustrated in Figure 1.
+  [Page 14] that chunk, except for the first chunk where the pipeline is not yet active (see Figure 1).
+
+==================================================
+
+=== SPECULATIVERAG (Pages: 23) ===
+KEY ARCHITECTURE/OVERVIEW CAPTIONS:
+FIGURE 1 MENTIONS IN BODY TEXT:
+  [Page 2] Figure 1: Illustration of different RAG approaches. Given a knowledge-intensive query Q and
+  [Page 3] Figure 1. We aim at enhancing the reasoning ability of LLMs over retrieved documents without
+  [Page 23] Figure 10: Case study of S PECULATIVE RAG from PubHealth where False is the correct answer.
+
+==================================================
+

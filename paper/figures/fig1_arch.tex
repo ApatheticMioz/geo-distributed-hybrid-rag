@@ -5,141 +5,147 @@
 \renewcommand{\familydefault}{\sfdefault}
 \usepackage{xcolor}
 \usetikzlibrary{arrows.meta,positioning,fit,calc,backgrounds}
+\input{fig1_params.tex}
 
-% Disciplined high-contrast academic palette (CVD-safe, IEEE compliant)
-\definecolor{inkDark}{HTML}{0F172A}
-\definecolor{inkBody}{HTML}{334155}
-\definecolor{inkMuted}{HTML}{64748B}
-\definecolor{lineBorder}{HTML}{CBD5E1}
+% Unified figstyle palette (exact hex contract with experiments/analysis/figstyle.py)
+% Node fills kept crisp white (#FFFFFF) with colored dashed tier boundaries
+\definecolor{inkDark}{HTML}{0B0B0B}
+\definecolor{inkBody}{HTML}{52514E}
+\definecolor{inkMuted}{HTML}{898781}
+\definecolor{lineBorder}{HTML}{C3C2B7}
+\definecolor{stallFill}{HTML}{F0EFEC}
 \definecolor{cardWhite}{HTML}{FFFFFF}
 
-% Machine Enclosures
-\definecolor{edgeChassis}{HTML}{F8FAFC}
-\definecolor{edgeHdrBg}{HTML}{E2E8F0}
-\definecolor{edgeHdrText}{HTML}{1E293B}
-
-\definecolor{nodeBChassis}{HTML}{F8FAFC}
-\definecolor{nodeBHdrBg}{HTML}{DBEAFE}
-\definecolor{nodeBHdrText}{HTML}{1E40AF}
-\definecolor{nodeBStroke}{HTML}{3B82F6}
-
-\definecolor{nodeAChassis}{HTML}{F8FAFC}
-\definecolor{nodeAHdrBg}{HTML}{FEF3C7}
-\definecolor{nodeAHdrText}{HTML}{92400E}
-\definecolor{nodeAStroke}{HTML}{D97706}
-
-% Dataflow
-\definecolor{blueFlow}{HTML}{1D4ED8}
-\definecolor{blueFlowBg}{HTML}{EFF6FF}
-\definecolor{orangeFast}{HTML}{C2410C}
-\definecolor{orangeFastBg}{HTML}{FFF7ED}
+% Tier enclosure strokes & semantic flow accents (BLUE / ORANGE / AQUA + dark text accents)
+\definecolor{edgeStroke}{HTML}{52514E}
+\definecolor{blueFlow}{HTML}{2A78D6}
+\definecolor{blueText}{HTML}{184F95}
+\definecolor{blueFlowBg}{HTML}{EEF5FD}
+\definecolor{orangeFast}{HTML}{EB6834}
+\definecolor{orangeText}{HTML}{B94418}
+\definecolor{orangeFastBg}{HTML}{FDF1EC}
+\definecolor{deltaTeal}{HTML}{1BAF7A}
+\definecolor{tealText}{HTML}{117A54}
+\definecolor{deltaTealBg}{HTML}{ECF9F4}
 
 \pgfkeys{
   /tikz/boxCard/.style={
-    draw=lineBorder,fill=cardWhite,rounded corners=2pt,
-    line width=0.65pt,inner sep=3.0pt,align=center
+    draw=inkDark,fill=cardWhite,rounded corners=2.2pt,
+    line width=0.75pt,inner sep=2.5pt,align=center
   },
   /tikz/cardOrange/.style={
-    draw=orangeFast,fill=orangeFastBg,rounded corners=2pt,
-    line width=0.85pt,inner sep=3.0pt,align=center
+    draw=orangeFast,fill=orangeFastBg,rounded corners=2.2pt,
+    line width=0.95pt,inner sep=2.5pt,align=center
   },
-  /tikz/cardBlue/.style={
-    draw=blueFlow,fill=blueFlowBg,rounded corners=2pt,
-    line width=0.75pt,inner sep=3.0pt,align=center
+  /tikz/tierEdge/.style={
+    draw=edgeStroke,fill=cardWhite,rounded corners=4pt,
+    line width=1.0pt,dash pattern=on 4pt off 2.5pt
+  },
+  /tikz/tierBlue/.style={
+    draw=blueFlow,fill=cardWhite,rounded corners=4pt,
+    line width=1.0pt,dash pattern=on 4pt off 2.5pt
+  },
+  /tikz/tierOrange/.style={
+    draw=orangeFast,fill=cardWhite,rounded corners=4pt,
+    line width=1.0pt,dash pattern=on 4pt off 2.5pt
+  },
+  /tikz/tierTitle/.style={
+    fill=cardWhite,inner xsep=4pt,inner ysep=1.2pt,align=center
   },
   /tikz/pill/.style={
-    fill=cardWhite,draw=lineBorder,line width=0.5pt,rounded corners=2pt,
-    inner sep=2.0pt,align=center,font=\fontsize{5.8}{7.0}\selectfont
+    fill=cardWhite,draw=inkBody,line width=0.55pt,rounded corners=2pt,
+    inner sep=2.0pt,align=center,font=\fontsize{5.8}{6.8}\selectfont,text=inkDark
   },
   /tikz/pillBlue/.style={
     fill=cardWhite,draw=blueFlow,line width=0.65pt,rounded corners=2pt,
-    inner sep=2.0pt,align=center,font=\fontsize{5.8}{7.0}\selectfont\bfseries,text=blueFlow
+    inner sep=2.2pt,align=center,font=\fontsize{5.8}{6.8}\selectfont\bfseries,text=blueText
   },
   /tikz/pillOrange/.style={
     fill=cardWhite,draw=orangeFast,line width=0.75pt,rounded corners=2pt,
-    inner sep=2.0pt,align=center,font=\fontsize{5.8}{7.0}\selectfont\bfseries,text=orangeFast
+    inner sep=2.2pt,align=center,font=\fontsize{5.8}{6.8}\selectfont\bfseries,text=orangeText
+  },
+  /tikz/pillTeal/.style={
+    fill=cardWhite,draw=deltaTeal,line width=0.65pt,rounded corners=2pt,
+    inner sep=1.8pt,align=center,font=\fontsize{5.2}{6.1}\selectfont\bfseries,text=tealText
   }
 }
 
 \begin{document}
 \begin{tikzpicture}[x=1cm,y=1cm,>=Stealth]
 
-% Canvas bounding box: exact IEEE textwidth 18.18 cm
-\path[use as bounding box] (-0.10, -0.35) rectangle (18.28, 7.35);
+% Canvas bounding box: exact double-column textwidth 18.18 cm
+\path[use as bounding box] (-0.10, -0.58) rectangle (18.28, 7.25);
 
 % ===========================================================================
-% 1. THREE PHYSICAL MACHINES (CLEAN, DISTINCT ENCLOSURES)
+% 1. THREE TIER ENCLOSURES (COLORED DASHED BORDERS + BORDER-BREAKING TITLES)
 % ===========================================================================
 
-% --- MACHINE 1: EDGE GATEWAY (NODE C) ---
-\draw[draw=lineBorder,fill=edgeChassis,rounded corners=3pt,line width=0.8pt]
-  (0.10, 0.65) rectangle (4.65, 7.15);
-\draw[draw=none,fill=edgeHdrBg,rounded corners=2pt] (0.22, 6.40) rectangle (4.53, 7.03);
-\node[font=\fontsize{7.0}{8.2}\selectfont\bfseries,text=edgeHdrText] at (2.37, 6.78) {Edge Gateway (Node C)};
-\node[font=\fontsize{5.4}{6.6}\selectfont,text=inkMuted] at (2.37, 6.55) {Intel Core i7 $\cdot$ 16\,GB RAM $\cdot$ Remote Site};
+% --- NODE C: EDGE GATEWAY ---
+\draw[tierEdge] (0.10, 0.72) rectangle (4.65, 6.82);
+\node[tierTitle,text=edgeStroke] at (2.375, 6.82) {
+  {\fontsize{7.2}{8.2}\selectfont\bfseries Edge Gateway (Node C)}\\[-1.5pt]
+  {\fontsize{5.4}{6.4}\selectfont\color{inkMuted} Remote Edge Ingress}
+};
 
-% --- MACHINE 2: NEURAL RETRIEVAL HOST (NODE B) ---
-\draw[draw=nodeBStroke,fill=nodeBChassis,rounded corners=3pt,line width=0.85pt]
-  (7.60, 4.30) rectangle (18.05, 7.15);
-\draw[draw=none,fill=nodeBHdrBg,rounded corners=2pt] (7.72, 6.40) rectangle (17.93, 7.03);
-\node[font=\fontsize{7.0}{8.2}\selectfont\bfseries,text=nodeBHdrText] at (12.82, 6.78) {Physical Server: Neural Retrieval Host (Node B)};
-\node[font=\fontsize{5.4}{6.6}\selectfont,text=inkMuted] at (12.82, 6.55) {Intel Core i7-10750H $\cdot$ GTX 1660 Ti (6\,GB) $\cdot$ 24\,GB RAM $\cdot$ LAN Cluster};
+% --- NODE B: NEURAL RETRIEVAL HOST ---
+\draw[tierBlue] (7.55, 4.44) rectangle (18.05, 6.82);
+\node[tierTitle,text=blueText] at (12.80, 6.82) {
+  {\fontsize{7.2}{8.2}\selectfont\bfseries Neural Retrieval Host (Node B)}\\[-1.5pt]
+  {\fontsize{5.4}{6.4}\selectfont\color{inkMuted} Dense Encoding, Vector Search \& Fusion}
+};
 
-% --- MACHINE 3: LLM GENERATION HOST (NODE A) ---
-% Physically separated by 0.70cm gap from Node B
-\draw[draw=nodeAStroke,fill=nodeAChassis,rounded corners=3pt,line width=0.85pt]
-  (7.60, 0.65) rectangle (18.05, 3.60);
-% Header positioned on the left/center (x=7.72 to 14.20) so the top-right entry area for Context F is completely free
-\draw[draw=none,fill=nodeAHdrBg,rounded corners=2pt] (7.72, 2.90) rectangle (14.20, 3.48);
-\node[font=\fontsize{7.0}{8.2}\selectfont\bfseries,text=nodeAHdrText] at (10.96, 3.25) {Physical Server: LLM Generation Host (Node A)};
-\node[font=\fontsize{5.4}{6.6}\selectfont,text=inkMuted] at (10.96, 3.04) {AMD Ryzen 7 7700 $\cdot$ RTX 3090 (24\,GB) $\cdot$ 32\,GB RAM $\cdot$ LAN Cluster};
+% --- NODE A: LLM GENERATION HOST ---
+% Lowered top border to 3.30 to give wide vertical clearance below Link B (4.00)
+\draw[tierOrange] (7.55, 0.72) rectangle (18.05, 3.30);
+\node[tierTitle,text=orangeText] at (10.10, 3.30) {
+  {\fontsize{7.0}{8.0}\selectfont\bfseries LLM Generation Host (Node A)}\\[-1.5pt]
+  {\fontsize{5.3}{6.3}\selectfont\color{inkMuted} Hydration, APC Prefill \& Delta Append}
+};
 
-% --- PHYSICAL LAN LINK IN THE GAP ---
-\draw[draw=lineBorder,dashed,line width=0.6pt] (7.60, 3.95) -- (18.05, 3.95);
-\node[font=\fontsize{5.4}{6.4}\selectfont\bfseries,text=inkMuted,fill=cardWhite,inner sep=1.5pt]
-  at (11.50, 3.95) {Datacenter Gigabit LAN Link AB ($<1\,\mathrm{ms}$ Physical RTT $\cdot$ netem $0$--$80\,\mathrm{ms}$)};
+% --- LINK B SEPARATOR ---
+\draw[draw=lineBorder,dashed,line width=0.6pt] (7.55, 4.00) -- (18.05, 4.00);
+\node[font=\fontsize{5.6}{6.6}\selectfont\bfseries,text=inkBody,fill=cardWhite,inner sep=1.8pt]
+  at (10.65, 4.00) {Link B (Gigabit LAN / Emulated WAN)};
 
 % ===========================================================================
-% 2. INTERNAL COMPONENTS
+% 2. INTERNAL COMPUTE NODES (CRISP WHITE CARDS, HIGH-CONTRAST BORDERS)
 % ===========================================================================
 
 % --- Inside Node C ---
-\node[boxCard,minimum width=3.90cm,minimum height=1.00cm] (c_ingress) at (2.37, 5.35) {
+\node[boxCard,minimum width=3.90cm,minimum height=1.08cm] (c_ingress) at (2.37, 5.20) {
   {\fontsize{6.8}{8.0}\selectfont\bfseries Client Ingress Gateway}\\[1.5pt]
-  {\fontsize{5.6}{6.6}\selectfont HTTP SSE Endpoint $\cdot$ Query Parse ($q$)}
+  {\fontsize{5.6}{6.6}\selectfont HTTP SSE Endpoint $\cdot$ Query $q$}
 };
 
-\node[boxCard,minimum width=3.90cm,minimum height=1.10cm] (c_bm25) at (2.37, 3.55) {
+\node[boxCard,minimum width=3.90cm,minimum height=1.12cm] (c_bm25) at (2.37, 3.45) {
   {\fontsize{6.8}{8.0}\selectfont\bfseries Sparse Lexical Search}\\[1.5pt]
-  {\fontsize{5.6}{6.6}\selectfont Tantivy BM25 Index ($8.84\,\mathrm{M}$ Passages)}\\[1pt]
-  {\fontsize{5.2}{6.2}\selectfont\bfseries Dispatches Top-$5$ Sparse Hint $\mathcal{H}$}
+  {\fontsize{5.6}{6.6}\selectfont Tantivy BM25 ($8.84\text{M}$ Passages)}\\[1pt]
+  {\fontsize{5.2}{6.2}\selectfont Top-$K$ Hint $\mathcal{H}_{1:K}$}
 };
 
-\node[boxCard,minimum width=3.90cm,minimum height=0.90cm] (c_sink) at (2.37, 1.40) {
-  {\fontsize{6.8}{8.0}\selectfont\bfseries Response Sink}\\[1.5pt]
-  {\fontsize{5.6}{6.6}\selectfont Continuous SSE Token Stream to Client}
+\node[boxCard,minimum width=3.90cm,minimum height=1.00cm] (c_sink) at (2.37, 1.50) {
+  {\fontsize{6.8}{8.0}\selectfont\bfseries Client Response Sink}\\[1.5pt]
+  {\fontsize{5.6}{6.6}\selectfont SSE Token Stream to Client}
 };
 
 \draw[-{Stealth[length=1.5mm,width=1.1mm]},line width=0.65pt,inkMuted]
   (c_ingress.south) -- (c_bm25.north);
 
 % --- Inside Node B ---
-\node[boxCard,minimum width=2.90cm,minimum height=1.15cm] (b_dense) at (9.45, 5.25) {
+\node[boxCard,minimum width=2.70cm,minimum height=1.12cm] (b_dense) at (9.30, 5.20) {
   {\fontsize{6.8}{8.0}\selectfont\bfseries Dense Encoder}\\[1.5pt]
-  {\fontsize{5.6}{6.6}\selectfont BGE-M3 ($1024$-dim Embeddings)}\\[1pt]
-  {\fontsize{5.2}{6.2}\selectfont PyTorch / ONNX FP16}
+  {\fontsize{5.6}{6.6}\selectfont BGE-M3 ($1024$-dim)}
 };
 
-\node[boxCard,minimum width=2.90cm,minimum height=1.15cm] (b_vector) at (12.82, 5.25) {
+\node[boxCard,minimum width=2.70cm,minimum height=1.12cm] (b_vector) at (12.75, 5.20) {
   {\fontsize{6.8}{8.0}\selectfont\bfseries Vector Search Engine}\\[1.5pt]
-  {\fontsize{5.6}{6.6}\selectfont Qdrant HNSW Vector Index}\\[1pt]
-  {\fontsize{5.2}{6.2}\selectfont $8.84\,\mathrm{M}$ Vectors ($36.4\,\mathrm{GB}$ RAM)}
+  {\fontsize{5.6}{6.6}\selectfont Qdrant HNSW Index}\\[1pt]
+  {\fontsize{5.2}{6.2}\selectfont $8.84\text{M}$ Passages}
 };
 
-\node[boxCard,minimum width=2.85cm,minimum height=1.15cm] (b_rrf) at (16.20, 5.25) {
-  {\fontsize{6.8}{8.0}\selectfont\bfseries Rank Fusion (RRF)}\\[1.5pt]
-  {\fontsize{5.6}{6.6}\selectfont Reciprocal Rank Fusion ($k=60$)}\\[1pt]
-  {\fontsize{5.2}{6.2}\selectfont Verified Top-$10$ Candidate Set $\mathcal{F}$}
+\node[boxCard,minimum width=2.70cm,minimum height=1.12cm] (b_rrf) at (16.20, 5.20) {
+  {\fontsize{6.8}{8.0}\selectfont\bfseries Rank Fusion}\\[1.5pt]
+  {\fontsize{5.6}{6.6}\selectfont Reciprocal Rank Fusion ($k=60$)}
 };
 
 \draw[-{Stealth[length=1.6mm,width=1.2mm]},line width=0.70pt,blueFlow]
@@ -147,71 +153,99 @@
 \draw[-{Stealth[length=1.6mm,width=1.2mm]},line width=0.70pt,blueFlow]
   (b_vector.east) -- (b_rrf.west);
 
-% --- Inside Node A ---
-\node[boxCard,minimum width=2.15cm,minimum height=1.25cm] (a_hydrate) at (8.95, 1.65) {
-  {\fontsize{6.6}{7.8}\selectfont\bfseries Passage Store}\\[1.5pt]
-  {\fontsize{5.5}{6.5}\selectfont SQLite KV Store}\\[1pt]
-  {\fontsize{5.2}{6.2}\selectfont $O(1)$ Hydration}
+% --- Inside Node A (raised to y=1.88 to give clean Delta/Miss return channel below) ---
+\node[boxCard,minimum width=1.75cm,minimum height=1.16cm] (a_hydrate) at (8.65, 1.88) {
+  {\fontsize{6.5}{7.6}\selectfont\bfseries Passage Store}\\[1.5pt]
+  {\fontsize{5.2}{6.2}\selectfont SQLite ($3.3\,\text{GB}$)}\\[1pt]
+  {\fontsize{5.0}{6.0}\selectfont Hydrate $\mathcal{H}$ / $\Delta$}
 };
 
-\node[cardOrange,minimum width=2.65cm,minimum height=1.25cm] (a_prefill) at (11.75, 1.65) {
-  {\fontsize{6.8}{8.0}\selectfont\bfseries Speculative Prefill}\\[1.5pt]
-  {\fontsize{5.6}{6.6}\selectfont vLLM KV-Cache Prefill}\\[1pt]
-  {\fontsize{5.2}{6.2}\selectfont\bfseries [Fast Path on Hint $\mathcal{H}$]}
+\node[cardOrange,minimum width=2.25cm,minimum height=1.16cm] (a_prefill) at (11.15, 1.88) {
+  {\fontsize{6.4}{7.5}\selectfont\bfseries Speculative APC Prefill}\\[1.5pt]
+  {\fontsize{5.2}{6.2}\selectfont 1-tok APC ($B{=}\FigOneBlockSize$)}\\[1pt]
+  {\fontsize{4.9}{5.9}\selectfont or Spec. Decode}
 };
 
-\node[boxCard,minimum width=2.45cm,minimum height=1.25cm] (a_verify) at (14.65, 1.65) {
-  {\fontsize{6.8}{8.0}\selectfont\bfseries Verification Barrier}\\[1.5pt]
-  {\fontsize{6.0}{7.2}\selectfont $\operatorname{Overlap}(\mathcal{H}, \mathcal{F}) \ge \theta$}\\[1pt]
-  {\fontsize{5.2}{6.2}\selectfont Spec. Hit Rate $h \approx 0.90$}
+\node[boxCard,minimum width=2.30cm,minimum height=1.16cm] (a_verify) at (13.90, 1.88) {
+  {\fontsize{6.4}{7.5}\selectfont\bfseries Verification Barrier}\\[1.5pt]
+  {\fontsize{5.0}{6.0}\selectfont $\operatorname{Overlap}(\mathcal{H}, \mathcal{F}) \ge \theta$}\\[1pt]
+  {\fontsize{4.8}{5.8}\selectfont $\Delta{=}\mathcal{F}\!\setminus\!\mathcal{H}$ / Commit / Miss}
 };
 
-\node[boxCard,minimum width=1.70cm,minimum height=1.25cm] (a_decode) at (17.15, 1.65) {
-  {\fontsize{6.8}{8.0}\selectfont\bfseries LLM Decode}\\[1.5pt]
-  {\fontsize{5.6}{6.6}\selectfont Qwen 27B W4A16}\\[1pt]
-  {\fontsize{5.2}{6.2}\selectfont $35.3\,\mathrm{tok/s}$}
+\node[boxCard,minimum width=1.78cm,minimum height=1.16cm] (a_decode) at (17.02, 1.88) {
+  {\fontsize{6.5}{7.6}\selectfont\bfseries Decode Engine}\\[1.5pt]
+  {\fontsize{5.1}{6.1}\selectfont Qwen3.8-27B (W4A16)}\\[1pt]
+  {\fontsize{4.9}{5.8}\selectfont Prefix Reuse / Stream}
 };
 
-% Intra-Node A connections
+% Intra-Node A forward connections
 \draw[-{Stealth[length=1.5mm,width=1.1mm]},line width=0.65pt,inkMuted]
   (a_hydrate.east) -- (a_prefill.west);
 
 \draw[-{Stealth[length=1.6mm,width=1.2mm]},line width=0.75pt,orangeFast]
   (a_prefill.east) -- (a_verify.west);
 
-% Arrow between Verification Barrier and Decode with Commit cleanly above (0.75cm gap)
-\draw[-{Stealth[length=1.6mm,width=1.2mm]},line width=0.75pt,inkDark]
+\draw[-{Stealth[length=1.6mm,width=1.2mm]},line width=0.80pt,deltaTeal]
   (a_verify.east) -- (a_decode.west)
-  node[midway,above=2.5pt,font=\fontsize{5.5}{6.5}\selectfont\bfseries,text=inkDark] {Commit};
+  node[midway,above=2.5pt,font=\fontsize{5.3}{6.2}\selectfont\bfseries,text=tealText] {$\mathcal{H}\Vert\Delta$}
+  node[midway,below=2.5pt,font=\fontsize{4.9}{5.8}\selectfont,text=inkBody] {or Commit};
+
+% Intra-Node A Delta/Miss hydration return path (bottom corridor y=0.96)
+\draw[-{Stealth[length=1.5mm,width=1.1mm]},line width=0.75pt,deltaTeal,dash pattern=on 3pt off 1.8pt]
+  (a_verify.south) -- (13.90, 0.96) -- (8.65, 0.96) -- (a_hydrate.south);
+\node[pillTeal] at (11.28, 0.96) {Delta Append $\Delta$ / Miss $\mathcal{F}$};
 
 % ===========================================================================
-% 3. INTER-SERVER DATAFLOW HIGHWAYS
+% 3. INTER-NODE DATAFLOWS
 % ===========================================================================
 
-% WAN Network Corridor
-\node[font=\fontsize{6.5}{7.8}\selectfont\bfseries,text=inkMuted] at (6.12, 6.95) {WIDE AREA NETWORK};
-\node[font=\fontsize{5.4}{6.4}\selectfont,text=inkMuted] at (6.12, 6.72) {WireGuard VPN ($15\,\mathrm{ms}$ RTT)};
+% WAN Corridor Header
+\node[font=\fontsize{6.5}{7.8}\selectfont\bfseries,text=inkMuted] at (6.10, 6.88) {Wide Area Network};
+\node[font=\fontsize{5.4}{6.4}\selectfont,text=inkMuted] at (6.10, 6.63) {Link C (WireGuard)};
 
 % Flow 1: Query q
 \draw[-{Stealth[length=1.8mm,width=1.3mm]},line width=0.85pt,blueFlow]
   (c_ingress.east) -- (b_dense.west);
-\node[pillBlue] at (6.12, 5.35) {Query $q$ (WAN Link C)};
+\node[pillBlue] at (6.10, 5.20) {Query $q$};
 
-% Flow 2: Early Hint H (104 B)
+% Flow 2: Early Hint H
 \draw[-{Stealth[length=2.0mm,width=1.5mm]},line width=0.95pt,orangeFast,dash pattern=on 4pt off 2pt]
-  (c_bm25.east) -- ++(1.10, 0) |- (a_hydrate.west);
-\node[pillOrange] at (5.75, 2.70) {Early Hint $\mathcal{H}$ ($104\,\mathrm{B}$)\\[1pt]\fontsize{5.0}{6.0}\selectfont[Fast Path over Link C]};
+  (c_bm25.east) -- (6.10, 3.45) -- (6.10, 1.88) -- (a_hydrate.west);
+\node[pillOrange] at (6.10, 2.66) {Early Hint $\mathcal{H}$ ($\FigOneHintBytes\,\mathrm{B}$)};
 
-% Flow 3: Verified Context F (144 B) from Node B RRF straight down into Node A Verification Barrier
-% Direct vertical line from b_rrf.south to a_verify.north across the LAN link - perfectly aligned, zero header crossing
+% Flow 3: Verified Ranking F
 \draw[-{Stealth[length=1.8mm,width=1.3mm]},line width=0.85pt,blueFlow]
-  (b_rrf.south -| a_verify.north) -- (a_verify.north);
-\node[pillBlue] at (14.65, 3.95) {Verified Context $\mathcal{F}$ ($144\,\mathrm{B}$ $\cdot$ Link AB)};
+  (b_rrf.south) -- (16.20, 4.00) -- (13.90, 4.00) -- (a_verify.north);
+\node[pillBlue] at (13.90, 2.86) {Verified Ranking $\mathcal{F}$ ($\FigOneIdBytes\,\mathrm{B}$)};
 
-% Flow 4: Token stream delivery from Node A Decode -> Node C Response Sink
-\draw[-{Stealth[length=1.7mm,width=1.2mm]},line width=0.70pt,inkMuted,dash pattern=on 3pt off 2pt]
-  (a_decode.south) -- ++(0, -0.65) -| (c_sink.east);
-\node[pill] at (11.00, 0.25) {Continuous Token Stream Return ($35.3\,\mathrm{tok/s}$ line rate via SSE)};
+% Flow 4: Continuous Token Stream Return
+\draw[-{Stealth[length=1.8mm,width=1.3mm]},line width=0.75pt,inkDark,dash pattern=on 3pt off 2pt]
+  (a_decode.south) -- (17.02, 0.30) -- (2.37, 0.30) -- (c_sink.south);
+\node[pill] at (9.70, 0.30) {SSE Token Stream Return};
+
+% ===========================================================================
+% 4. COMPACT LEGEND KEY STRIP
+% ===========================================================================
+\draw[draw=lineBorder,fill=cardWhite,rounded corners=2pt,line width=0.55pt]
+  (0.10, -0.46) rectangle (18.05, -0.04);
+
+\draw[-{Stealth[length=1.5mm,width=1.1mm]},line width=0.85pt,blueFlow] (0.30, -0.25) -- (0.95, -0.25);
+\node[anchor=west,font=\fontsize{5.3}{6.3}\selectfont,text=inkDark] at (1.02, -0.25) {Verified Control / Dense};
+
+\draw[-{Stealth[length=1.5mm,width=1.1mm]},line width=0.90pt,orangeFast,dash pattern=on 3.5pt off 1.8pt] (3.95, -0.25) -- (4.60, -0.25);
+\node[anchor=west,font=\fontsize{5.3}{6.3}\selectfont,text=inkDark] at (4.67, -0.25) {Early Hint ($\FigOneHintBytes\,\mathrm{B}$)};
+
+\draw[-{Stealth[length=1.5mm,width=1.1mm]},line width=0.85pt,deltaTeal,dash pattern=on 3pt off 1.8pt] (7.25, -0.25) -- (7.90, -0.25);
+\node[anchor=west,font=\fontsize{5.3}{6.3}\selectfont,text=inkDark] at (7.97, -0.25) {SPHP-Delta ($\mathcal{H}\Vert\Delta$)};
+
+\draw[-{Stealth[length=1.5mm,width=1.1mm]},line width=0.75pt,inkDark,dash pattern=on 3pt off 2pt] (10.75, -0.25) -- (11.40, -0.25);
+\node[anchor=west,font=\fontsize{5.3}{6.3}\selectfont,text=inkDark] at (11.47, -0.25) {SSE Return};
+
+\draw[draw=orangeFast,fill=orangeFastBg,rounded corners=1.2pt,line width=0.85pt] (13.35, -0.34) rectangle (13.80, -0.16);
+\node[anchor=west,font=\fontsize{5.3}{6.3}\selectfont,text=inkDark] at (13.87, -0.25) {APC Prefill};
+
+\draw[draw=blueFlow,fill=cardWhite,rounded corners=1.2pt,line width=0.85pt,dash pattern=on 2.5pt off 1.5pt] (15.70, -0.34) rectangle (16.15, -0.16);
+\node[anchor=west,font=\fontsize{5.3}{6.3}\selectfont,text=inkDark] at (16.22, -0.25) {Tier Boundary};
 
 \end{tikzpicture}
 \end{document}

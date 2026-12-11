@@ -1,0 +1,238 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{xcolor}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,patterns}
+\input{fig_j_delta_params.tex}
+
+% Palette synchronized 1:1 with fig1_arch.tex and experiments/analysis/figstyle.py
+\definecolor{inkDark}{HTML}{0B0B0B}
+\definecolor{inkBody}{HTML}{52514E}
+\definecolor{inkMuted}{HTML}{898781}
+\definecolor{lineBorder}{HTML}{C3C2B7}
+\definecolor{cardWhite}{HTML}{FFFFFF}
+\definecolor{stallFill}{HTML}{F0EFEC}
+
+\definecolor{blueFlow}{HTML}{2A78D6}
+\definecolor{blueText}{HTML}{184F95}
+\definecolor{blueFlowBg}{HTML}{EEF5FD}
+\definecolor{orangeFast}{HTML}{EB6834}
+\definecolor{orangeText}{HTML}{B94418}
+\definecolor{orangeFastBg}{HTML}{FDF1EC}
+\definecolor{deltaTeal}{HTML}{1BAF7A}
+\definecolor{tealText}{HTML}{117A54}
+\definecolor{deltaTealBg}{HTML}{ECF9F4}
+
+\begin{document}
+\begin{tikzpicture}[
+    x=1.0cm, y=1.0cm,
+    >=Stealth,
+    barblock/.style={
+        rounded corners=2.0pt,
+        line width=0.75pt,
+        inner sep=0pt
+    },
+    panelTitle/.style={
+        fill=cardWhite,
+        inner xsep=4pt,
+        inner ysep=1.2pt
+    },
+    laneBg/.style={
+        fill=cardWhite,
+        draw=lineBorder!70,
+        line width=0.45pt,
+        rounded corners=1.5pt
+    }
+]
+
+% Double-column page width: 18.18 cm wide
+\path[use as bounding box] (-0.08, -0.34) rectangle (18.20, 9.25);
+
+% Horizontal map: x = 2.95 to 17.85 (14.90 cm for 0 to 3200 ms -> 0.00465625 cm/ms)
+\def\xorigin{2.95}
+\def\msscale{0.00465625}
+
+% ===========================================================================
+% PANEL (a): P2 BASELINE (SERIALIZED EXECUTION, Suite II(c) K=20 Cold)
+% ===========================================================================
+\draw[draw=blueFlow,fill=cardWhite,rounded corners=4pt,line width=0.95pt,dash pattern=on 4pt off 2.5pt]
+    (0.05, 7.42) rectangle (18.05, 8.95);
+\node[anchor=west,panelTitle,font=\fontsize{7.1}{8.3}\selectfont\bfseries,text=inkDark] at (0.30, 8.95)
+    {(a) Baseline P2 ($K{=}20$ Cold): Serialized Retrieval-before-Prefill (Mean TTFT $= \JdBaseTtftLbl$\,ms)};
+\node[anchor=east,panelTitle,font=\fontsize{6.6}{7.8}\selectfont\bfseries,text=blueText] at (17.80, 8.95)
+    {Context: $\mathcal{F}_{1:20}$ (Exact Fusion)};
+
+\draw[laneBg] (\xorigin, 8.26) rectangle (17.85, 8.70);
+\draw[laneBg, dashed] (\xorigin, 7.94) rectangle (17.85, 8.22);
+\draw[laneBg] (\xorigin, 7.52) rectangle (17.85, 7.90);
+
+\node[anchor=east,font=\fontsize{6.0}{7.2}\selectfont\bfseries,text=inkDark] at (2.82, 8.48) {Node B (Retrieval)};
+\node[anchor=east,font=\fontsize{5.6}{6.8}\selectfont,text=inkMuted] at (2.82, 8.08) {WireGuard Link};
+\node[anchor=east,font=\fontsize{6.0}{7.2}\selectfont\bfseries,text=inkDark] at (2.82, 7.71) {Node A (vLLM Engine)};
+
+\draw[barblock,draw=blueFlow,fill=blueFlowBg] (\xorigin, 8.51) rectangle ({\xorigin + \JdBaseSparse*\msscale}, 8.67);
+\node[anchor=west,font=\fontsize{4.9}{5.8}\selectfont\bfseries,text=blueText] at ({\xorigin + (\JdBaseSparse + 16)*\msscale}, 8.59) {BM25 (\JdBaseSparseLbl\,ms)};
+\draw[barblock,draw=blueFlow,fill=cardWhite] (\xorigin, 8.29) rectangle ({\xorigin + \JdBaseDense*\msscale}, 8.47);
+\node[font=\fontsize{5.1}{6.1}\selectfont\bfseries,text=blueText] at ({\xorigin + 0.5*\JdBaseDense*\msscale}, 8.38) {BGE-M3 + Cold Qdrant HNSW (\JdBaseDenseLbl\,ms)};
+
+\draw[barblock,draw=lineBorder,fill=stallFill,pattern=north east lines,pattern color=lineBorder!65]
+    (\xorigin, 7.56) rectangle ({\xorigin + \JdBaseWait*\msscale}, 7.86);
+\node[font=\fontsize{5.0}{6.0}\selectfont\itshape,text=inkBody,fill=cardWhite,inner sep=1.0pt]
+    at ({\xorigin + 0.5*\JdBaseWait*\msscale}, 7.71) {Node A idle awaiting fused IDs};
+
+\draw[-{Stealth[length=1.4mm,width=1.0mm]},line width=0.80pt,draw=blueFlow]
+    ({\xorigin + \JdBaseDense*\msscale}, 8.26) -- ({\xorigin + \JdBaseWait*\msscale}, 7.90);
+\node[anchor=west,font=\fontsize{4.9}{5.8}\selectfont\bfseries,text=blueText]
+    at ({\xorigin + (\JdBaseDense + 24)*\msscale}, 8.08) {$\mathcal{F}_{1:20}$ IDs};
+
+\draw[barblock,draw=blueFlow,fill=blueFlowBg]
+    ({\xorigin + \JdBaseWait*\msscale}, 7.56) rectangle ({\xorigin + \JdBaseTtft*\msscale}, 7.86);
+\node[font=\fontsize{5.1}{6.1}\selectfont\bfseries,text=blueText]
+    at ({\xorigin + 0.5*(\JdBaseWait + \JdBaseTtft)*\msscale}, 7.71) {Hydrate + Prefill $\mathcal{F}_{1:20}$ + Decode (\JdBaseGenLbl\,ms)};
+\draw[line width=0.85pt,draw=blueFlow,dashed] ({\xorigin + \JdBaseTtft*\msscale}, 7.46) -- ({\xorigin + \JdBaseTtft*\msscale}, 8.76);
+
+
+% ===========================================================================
+% PANEL (b): SPHP-COMMIT (SPECULATIVE GENERATION + BINARY BARRIER)
+% ===========================================================================
+\draw[draw=orangeFast,fill=cardWhite,rounded corners=4pt,line width=0.95pt,dash pattern=on 4pt off 2.5pt]
+    (0.05, 5.42) rectangle (18.05, 6.95);
+\node[anchor=west,panelTitle,font=\fontsize{7.1}{8.3}\selectfont\bfseries,text=inkDark] at (0.30, 6.95)
+    {(b) SPHP-Commit ($K{=}20$ Cold Hit): Speculative Decode on $\mathcal{H}_{1:20}$ (Hit TTFT $= \JdCommitHitTtftLbl$\,ms)};
+\node[anchor=east,panelTitle,font=\fontsize{6.6}{7.8}\selectfont\bfseries,text=orangeText] at (17.80, 6.95)
+    {Context on Hit: $\mathcal{H}_{1:20}$ Only};
+
+\draw[laneBg] (\xorigin, 6.26) rectangle (17.85, 6.70);
+\draw[laneBg, dashed] (\xorigin, 5.94) rectangle (17.85, 6.22);
+\draw[laneBg] (\xorigin, 5.52) rectangle (17.85, 5.90);
+
+\node[anchor=east,font=\fontsize{6.0}{7.2}\selectfont\bfseries,text=inkDark] at (2.82, 6.48) {Node B (Retrieval)};
+\node[anchor=east,font=\fontsize{5.6}{6.8}\selectfont,text=inkMuted] at (2.82, 6.08) {WireGuard Link};
+\node[anchor=east,font=\fontsize{6.0}{7.2}\selectfont\bfseries,text=inkDark] at (2.82, 5.71) {Node A (vLLM Engine)};
+
+\draw[barblock,draw=orangeFast,fill=orangeFastBg] (\xorigin, 6.51) rectangle ({\xorigin + \JdCommitSparse*\msscale}, 6.67);
+\node[anchor=west,font=\fontsize{4.9}{5.8}\selectfont\bfseries,text=orangeText] at ({\xorigin + (\JdCommitSparse + 16)*\msscale}, 6.59) {BM25 (\JdCommitSparseLbl\,ms)};
+\draw[barblock,draw=blueFlow,fill=cardWhite] (\xorigin, 6.29) rectangle ({\xorigin + \JdCommitDense*\msscale}, 6.47);
+\node[font=\fontsize{5.1}{6.1}\selectfont\bfseries,text=blueText] at ({\xorigin + 0.5*\JdCommitDense*\msscale}, 6.38) {Cold Dense Retrieval in Parallel (\JdCommitDenseLbl\,ms)};
+
+\draw[-{Stealth[length=1.4mm,width=1.0mm]},line width=0.80pt,draw=orangeFast] ({\xorigin + \JdCommitSparse*\msscale}, 6.50) -- ({\xorigin + \JdCommitHintRx*\msscale}, 5.90);
+\node[anchor=west,font=\fontsize{4.9}{5.8}\selectfont\bfseries,text=orangeText] at ({\xorigin + (\JdCommitSparse + 20)*\msscale}, 6.08) {$\mathcal{H}_{1:20}$ Hint};
+
+\draw[barblock,draw=orangeFast,fill=orangeFastBg]
+    ({\xorigin + \JdCommitHintRx*\msscale}, 5.56) rectangle ({\xorigin + (\JdCommitDense + 5)*\msscale}, 5.86);
+\node[font=\fontsize{5.0}{6.0}\selectfont\bfseries,text=orangeText]
+    at ({\xorigin + 0.5*(\JdCommitHintRx + \JdCommitDense)*\msscale}, 5.71) {Hydrate + Spec.\ Prefill on $\mathcal{H}_{1:20}$};
+
+\draw[-{Stealth[length=1.4mm,width=1.0mm]},line width=0.80pt,draw=blueFlow] ({\xorigin + \JdCommitDense*\msscale}, 6.26) -- ({\xorigin + \JdCommitDenseRx*\msscale}, 5.90);
+\node[anchor=west,font=\fontsize{4.9}{5.8}\selectfont\bfseries,text=blueText] at ({\xorigin + (\JdCommitDense + 22)*\msscale}, 6.08) {$\mathcal{F}_{1:20}$};
+
+\draw[barblock,draw=orangeFast,fill=orangeFastBg]
+    ({\xorigin + \JdCommitDenseRx*\msscale}, 5.56) rectangle ({\xorigin + \JdCommitHitTtft*\msscale}, 5.86);
+\node[font=\fontsize{4.9}{5.9}\selectfont\bfseries,text=orangeText]
+    at ({\xorigin + 0.5*(\JdCommitDenseRx + \JdCommitHitTtft)*\msscale}, 5.71) {Verify + Flush (\JdCommitGenLbl\,ms gen)};
+\node[anchor=west,font=\fontsize{5.0}{6.0}\selectfont\bfseries,text=orangeText]
+    at ({\xorigin + (\JdCommitHitTtft + 22)*\msscale}, 5.71) {Hit TTFT = \JdCommitHitTtftLbl\,ms (recall drops!)};
+\draw[line width=0.85pt,draw=orangeFast,dashed] ({\xorigin + \JdCommitHitTtft*\msscale}, 5.46) -- ({\xorigin + \JdCommitHitTtft*\msscale}, 6.76);
+
+
+% ===========================================================================
+% PANEL (c): SPHP-DELTA (BLOCK-ALIGNED APC PREFIX APPEND, K=20 Cold)
+% ===========================================================================
+\draw[draw=deltaTeal,fill=cardWhite,rounded corners=4pt,line width=0.95pt,dash pattern=on 4pt off 2.5pt]
+    (0.05, 3.42) rectangle (18.05, 4.95);
+\node[anchor=west,panelTitle,font=\fontsize{7.1}{8.3}\selectfont\bfseries,text=inkDark] at (0.30, 4.95)
+    {(c) SPHP-Delta ($K{=}20$ Cold Hit): 1-Token APC Prefill + Aligned Append (Hit TTFT $= \JdDeltaHitTtftLbl$\,ms)};
+\node[anchor=east,panelTitle,font=\fontsize{6.6}{7.8}\selectfont\bfseries,text=tealText] at (17.80, 4.95)
+    {Context on Hit: $\mathcal{H}_{1:20} \Vert \Delta$};
+
+\draw[laneBg] (\xorigin, 4.26) rectangle (17.85, 4.70);
+\draw[laneBg, dashed] (\xorigin, 3.94) rectangle (17.85, 4.22);
+\draw[laneBg] (\xorigin, 3.52) rectangle (17.85, 3.90);
+
+\node[anchor=east,font=\fontsize{6.0}{7.2}\selectfont\bfseries,text=inkDark] at (2.82, 4.48) {Node B (Retrieval)};
+\node[anchor=east,font=\fontsize{5.6}{6.8}\selectfont,text=inkMuted] at (2.82, 4.08) {WireGuard Link};
+\node[anchor=east,font=\fontsize{6.0}{7.2}\selectfont\bfseries,text=inkDark] at (2.82, 3.71) {Node A (vLLM APC)};
+
+\draw[barblock,draw=deltaTeal,fill=deltaTealBg] (\xorigin, 4.51) rectangle ({\xorigin + \JdDeltaSparse*\msscale}, 4.67);
+\node[anchor=west,font=\fontsize{4.9}{5.8}\selectfont\bfseries,text=tealText] at ({\xorigin + (\JdDeltaSparse + 16)*\msscale}, 4.59) {BM25 (\JdDeltaSparseLbl\,ms)};
+\draw[barblock,draw=blueFlow,fill=cardWhite] (\xorigin, 4.29) rectangle ({\xorigin + \JdDeltaDense*\msscale}, 4.47);
+\node[font=\fontsize{5.1}{6.1}\selectfont\bfseries,text=blueText] at ({\xorigin + 0.5*\JdDeltaDense*\msscale}, 4.38) {Cold Dense Retrieval in Parallel (\JdDeltaDenseLbl\,ms)};
+
+\draw[-{Stealth[length=1.4mm,width=1.0mm]},line width=0.80pt,draw=deltaTeal] ({\xorigin + \JdDeltaSparse*\msscale}, 4.50) -- ({\xorigin + \JdDeltaHintRx*\msscale}, 3.90);
+\node[anchor=west,font=\fontsize{4.9}{5.8}\selectfont\bfseries,text=tealText] at ({\xorigin + (\JdDeltaSparse + 20)*\msscale}, 4.08) {$\mathcal{H}_{1:20}$ Hint};
+
+\draw[barblock,draw=deltaTeal,fill=deltaTealBg]
+    ({\xorigin + \JdDeltaHintRx*\msscale}, 3.56) rectangle ({\xorigin + \JdDeltaSpecEnd*\msscale}, 3.86);
+\node[font=\fontsize{4.9}{5.9}\selectfont\bfseries,text=inkDark]
+    at ({\xorigin + 0.5*(\JdDeltaHintRx + \JdDeltaSpecEnd)*\msscale}, 3.71) {APC Prefill (\JdDeltaSpecLbl\,ms) $\rightarrow$ Commit $B\lfloor L_s/B\rfloor$};
+
+\draw[barblock,draw=lineBorder,fill=stallFill,dashed]
+    ({\xorigin + \JdDeltaSpecEnd*\msscale}, 3.56) rectangle ({\xorigin + \JdDeltaSFourStart*\msscale}, 3.86);
+\node[font=\fontsize{4.5}{5.4}\selectfont,text=inkBody]
+    at ({\xorigin + 0.5*(\JdDeltaSpecEnd + \JdDeltaSFourStart)*\msscale}, 3.71) {Hydr.\,$\Delta$};
+
+\draw[-{Stealth[length=1.4mm,width=1.0mm]},line width=0.80pt,draw=blueFlow] ({\xorigin + \JdDeltaDense*\msscale}, 4.26) -- ({\xorigin + \JdDeltaDenseRx*\msscale}, 3.90);
+\node[anchor=west,font=\fontsize{4.9}{5.8}\selectfont\bfseries,text=blueText] at ({\xorigin + (\JdDeltaDense + 24)*\msscale}, 4.08) {$\Delta = \mathcal{F}_{1:20}\!\setminus\!\mathcal{H}_{1:20}$};
+
+\draw[barblock,draw=deltaTeal,fill=deltaTealBg]
+    ({\xorigin + \JdDeltaSFourStart*\msscale}, 3.56) rectangle ({\xorigin + \JdDeltaHitTtft*\msscale}, 3.86);
+\node[font=\fontsize{4.9}{5.9}\selectfont\bfseries,text=inkDark]
+    at ({\xorigin + 0.5*(\JdDeltaSFourStart + \JdDeltaHitTtft)*\msscale}, 3.71) {Tail + $\Delta$ + Dec. (\JdDeltaGenLbl\,ms)};
+\node[anchor=west,font=\fontsize{5.0}{6.0}\selectfont\bfseries,text=tealText]
+    at ({\xorigin + (\JdDeltaHitTtft + 22)*\msscale}, 3.71) {100\% Recall};
+\draw[line width=0.95pt,draw=deltaTeal,dashed] ({\xorigin + \JdDeltaHitTtft*\msscale}, 3.16) -- ({\xorigin + \JdDeltaHitTtft*\msscale}, 4.76);
+
+% ===========================================================================
+% TIME AXIS (well separated from Panel (c) above and Panel (d) below)
+% ===========================================================================
+\draw[line width=0.60pt,draw=lineBorder] (\xorigin, 3.16) -- (17.85, 3.16);
+\foreach \t in {0, 500, 1000, 1500, 2000, 2500, 3000} {
+    \draw[line width=0.55pt,draw=inkBody] ({\xorigin + \t*\msscale}, 3.16) -- ({\xorigin + \t*\msscale}, 3.07);
+    \node[anchor=north,font=\fontsize{5.2}{6.2}\selectfont,text=inkBody] at ({\xorigin + \t*\msscale}, 3.05) {\t\,ms};
+}
+\node[anchor=east,font=\fontsize{5.6}{6.6}\selectfont\bfseries,text=inkDark] at (2.82, 2.94) {Timeline:};
+
+% ===========================================================================
+% PANEL (d): KV BLOCK ALIGNMENT CALLOUT (FIG. 1 DASHED-TIER CARD STYLE)
+% ===========================================================================
+\draw[draw=inkBody,fill=cardWhite,rounded corners=4pt,line width=0.95pt,dash pattern=on 4pt off 2.5pt]
+    (0.05, 0.28) rectangle (18.05, 2.18);
+\node[anchor=west,panelTitle,font=\fontsize{6.8}{8.0}\selectfont\bfseries,text=inkDark] at (0.30, 2.18)
+    {(d) Hybrid-SSM APC Prefix Layout at $K{=}20$ ($B{=}\JdBlockSize$ aligned tokens; $\JdDeltaCachedLbl$\,tok mean hit reuse vs.\ Transformer $B{=}16$)};
+
+\draw[barblock,draw=deltaTeal,fill=deltaTealBg,line width=0.85pt] (0.32, 0.56) rectangle (4.35, 1.72);
+\node[align=center] at (2.335, 1.14) {
+    {\fontsize{6.0}{7.2}\selectfont\bfseries\color{inkDark} Block 0 ($\JdBlockSize$ tok)}\\[2pt]
+    {\fontsize{5.2}{6.2}\selectfont\color{tealText}\bfseries Prefix $\mathcal{H}$ [APC HIT]}
+};
+
+\draw[barblock,draw=deltaTeal,fill=deltaTealBg,line width=0.85pt] (4.52, 0.56) rectangle (8.55, 1.72);
+\node[align=center] at (6.535, 1.14) {
+    {\fontsize{6.0}{7.2}\selectfont\bfseries\color{inkDark} Block 1 ($\JdBlockSize$ tok)}\\[2pt]
+    {\fontsize{5.2}{6.2}\selectfont\color{tealText}\bfseries Prefix $\mathcal{H}$ [APC HIT]}
+};
+
+\draw[barblock,draw=orangeFast,fill=orangeFastBg,line width=0.90pt] (8.72, 0.56) rectangle (11.50, 1.72);
+\node[align=center] at (10.11, 1.14) {
+    {\fontsize{5.9}{7.0}\selectfont\bfseries\color{orangeText} Uncached Tail}\\[2pt]
+    {\fontsize{5.2}{6.2}\selectfont\color{inkDark} ($L_s \bmod B$)}
+};
+
+\draw[barblock,draw=blueFlow,fill=blueFlowBg,line width=0.85pt] (11.67, 0.56) rectangle (15.25, 1.72);
+\node[align=center] at (13.46, 1.14) {
+    {\fontsize{5.9}{7.0}\selectfont\bfseries\color{blueText} Appended Delta}\\[2pt]
+    {\fontsize{5.2}{6.2}\selectfont\color{inkDark} Passages $\Delta$}
+};
+
+\draw[barblock,draw=inkDark,fill=cardWhite,line width=0.75pt] (15.42, 0.56) rectangle (17.78, 1.72);
+\node[align=center] at (16.60, 1.14) {
+    {\fontsize{5.8}{7.0}\selectfont\bfseries\color{inkDark} Turn Header}\\[2pt]
+    {\fontsize{5.1}{6.1}\selectfont\color{inkBody} ($L_{\mathrm{hdr}}{=}9$ tok)}
+};
+
+\node[anchor=north,font=\fontsize{5.6}{6.6}\selectfont,text=inkBody] at (9.05, 0.08)
+    {Prefix invariant: \texttt{prompt($\mathcal{H}_{1:K}$)} is an exact prefix of \texttt{prompt($\mathcal{H}_{1:K} \Vert \Delta$)} up to $L_s$; APC reuses $B\lfloor L_s/B \rfloor$ tokens and prefills $(L_s \bmod B)+L_\Delta+9$.};
+\end{tikzpicture}
+\end{document}

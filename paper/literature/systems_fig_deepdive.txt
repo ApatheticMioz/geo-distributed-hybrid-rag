@@ -1,0 +1,471 @@
+=== DISTSERVE FIGURE 6 (p.8) ===
+ing get_intra_node_configs.
+Then we use simulation to find the optimal one and replicate
+it to satisfy the target traffic rate.
+4.3 Online scheduling
+The runtime architecture of DistServe is shown in Figure 6.
+DistServe operates with a simple FCFS scheduling policy.
+All incoming requests arrive at a centralized controller, then
+dispatched to the prefill instance with the shortest queue for
+prefill processing, followed by dispatch to the least loaded de-
+coding instance for decoding steps. This setup, while simple,
+is optimized with several key enhancements tailored to the
+nuances of real-world workloads.
+Reducing pipeline bubbles. To mitigate the pipeline bubbles
+caused by non-uniform prompt lengths (§3.3), we schedule
+the requests in a way that balances the execution time across
+all batches in the pipeline. This is achieved by noting that,
+for both prefill and decoding instances, the number of new
+tokens in the batch is a reliable indicator of the batch’s real
+execution time. For prefill instances, we profile the target
+model and GPU to figure out the shortest prompt length Lm
+needed to saturate the GPU. We schedule prefill batches with a
+total sequence length close to Lm, by either batching multiple
+requests shorter than Lm or individually scheduling requests
+longer than Lm. For decoding instances, we set Lm as the
+largest batch size.
+Combat busrtiness. Burstiness in workloads can cause a
+deluge of KV caches to transfer from prefill to decoding in-
+stances, risking memory overload on decoding instances. To
+circumvent this, DistServe employs a “pull” method for KV
+cache transmission rather than a “push” approach – decoding
+instances fetch KV cache from prefill instances as needed, us-
+ing the GPU memory of prefill instances as a queuing buffer.
+This way, the prefill instance can continue handling other
+Controller
+Prefill Instance
+Requests
+Parallel Runtime
+GPU
+GPU
+LLM Model
+GPU
+GPU
+Parallel Runtime
+DecodingInstance
+GPU
+GPU
+LLM Model
+GPU
+GPU
+KV Cache 
+Transfer
+Parallel Runtime
+Figure 6: DistServe Runtime System Architecture
+prefill jobs by simply retaining the KV Cache in the GPU
+memory after processing the prompt. Hence, each type of in-
+stance operates at its own pace without complex coordination.
+Replaning. The resource and parallelism plan in DistServe is
+optimized for a specific workload pattern, which may become
+suboptimal if the workload pattern changes over time. Dist-
+Serve implement periodic replanning. A workload profiler
+monitors key parameters such as the average input and output
+length of the requests, the average arrival rate, etc. If a signif-
+icant pattern shift is detected, DistServe will trigger a rerun
+of the placement algorithm based on recent historical data.
+This process is expedient – the proposed algorithm runs in
+seconds (§6.5) and reloading LLM weights can be completed
+within minutes – far shorter than the hourly scale at which
+real-world workload variations tend to occur.
+Preemption and fault tolerance. DistServe does not imple-
+ment advanced runtime policies like preemption [26] and
+fault tolerance [58], which are complementary to disaggre-
+gation. Nevertheless, we discuss how they fit into DistServe.
+In DistServe,
+
+=== MOONCAKE FIGURE 1 (p.2 & p.3) ===
+n Goal
+max Throughput
+s.t.   
+TBT SLO, 
+KVCache < VRAM
+Cache-aware
+Prefill 
+Scheduler
+Prefill Pool
+RDMA
+RDMA
+RDMA
+KVCache 
+Balance 
+Scheduler
+Load-balance
+Decoding
+Scheduler
+KVCache PoolDecoding Pool
+Figure 1: Mooncake Architecture.
+remote location will prolong the TTFT, and a large batch size will lead to a larger TBT. Thus, the
+utilization of both these throughput-oriented optimizations may lead to violations of latency-related
+SLOs.
+According to the above guidelines, we propose a disaggregated design that is centered around
+KVCache for scheduling and optimization. Figure 1 presents our current KVCache-centric disag-
+gregated architecture for LLM serving, named Mooncake. For each request, the global scheduler
+(Conductor) needs to select a pair of prefill and decoding instances and schedule the request in the
+following steps: 1) transfer as much reusable KVCache as possible to the selected prefill instance;
+2) complete the prefill stage in chunks/layers and continuously stream the output KVCache to the
+corresponding decoding instance; 3) load the KVCache and add the request to the continuous batching
+process at the decoding instance for generating request outputs.
+Although this process seems straightforward, the selection policy is complex due to many restrictions.
+In the prefill stage, the main objective is to reuse the KVCache as much as possible to avoid redundant
+computation. However, waiting for KVCache stored on lower-tier storage may violate the TTFT SLO.
+Additionally, high demand on the KVCache server can lead to network congestion, prolonging the
+waiting time. Thus Conductor is also responsible for predicting the future usage of KVCache blocks
+and executing scheduling operations such as swapping and replication accordingly. The hottest blocks
+should be replicated to multiple nodes to avoid fetching congestion, while the coldest ones should
+be swapped out to reduce reserving costs. Prefill scheduling is also constrained by the availability
+of DRAM space in the prefill node, especially when much of the memory is reserved for the global
+KVCache pool.
+In contrast, the decoding stage has different optimization goals and constraints. The aim is to
+aggregate as many tokens as possible in a decoding batch to improve MFU. However, this objective
+is restricted not only by the TBT SLO but also by the total size of the aggregated KVCache that can
+be contained in the VRAM.
+More importantly, existing research on LLM serving assumes sufficient resources and focuses on
+improving resource utilization. In contrast, the current GPU/accelerator supply is limited, and many
+MaaS providers face severe overload problems, especially during peak times. Scheduling in such
+scenarios presents unique challenges that existing works have not explored. For example, we need to
+predict future loads and reject certain requests early if there will be no available decoding slots after
+the prefill stage, to save wasted computation resources. However, a straightforward implementation
+of such an early reject policy surprisingly leads to fluctuations in the overloads. This has led us to
+2
+lems
+as overload-oriented scheduling and present our preliminary study results.
+1.2 Design and Results of Mooncacke
+In the following sections of this paper, we first present an overview of Mooncake’s architecture,
+including its main components and the typical workflow for processing a request (§3). Then, we
+describe the main design choices made during its implementation, especially those not covered in
+current research.
+First, in §5, we discuss how to implement a separate prefill node pool that seamlessly handles the
+dynamic distribution of context length. We employ a chunked pipeline parallelism (CPP) mechanism
+to scale the processing of a single request across multiple nodes, which is necessary for reducing the
+TTFT of long-context inputs. Compared to traditional sequence parallelism (SP) based solutions, CPP
+reduces network consumption and simplifies the reliance on frequent elastic scaling. This mechanism
+is further supplemented with layer-wise prefill that enables stream transferring of KVCache to overlap
+latency.
+Next, in §6, we detail our KVCache-centric request scheduling algorithm, which balances instance
+loads and user experience as measured by TTFT and TBT SLOs. This includes a heuristic-based
+automated hot-spot migration scheme that replicates hot KVCache blocks without requiring precise
+predictions of future KVCache usage. Experimental results show that our cache-aware scheduling can
+significantly lower TTFT in real-world scenarios. In end-to-end experiments using public datasets,
+simulated data, and real workloads, Mooncake excels in long-context scenarios. Compared to the
+baseline method, Mooncake can achieve up to a 525% increase in throughput while meeting SLOs.
+Under real workloads, Mooncake enables Kimi to handle 75% more requests.
+Finally, unlike existing work on LLM serving that assumes all requests will be processed, Mooncake
+consistently faces overload due to Kimi’s rapid growth in user requests. Thus, Mooncake’s scheduling
+involves determining whether to accept or reject incoming requests based on the system load. In §7,
+we discuss our implementation of a unique early rejection policy that reduces wasted computational
+resources in overloaded scenarios. We further explore the load fluctuation problem caused by
+straightforward early rejection and how predicting future load can mitigate this issue.
+Mooncake is currently the primary platform for serving Kimi and has successfully handled exponential
+workload growth, proving its effectiveness in scaling out to large and highly overloaded workloads.
+However, many more problems need to be explored, and these future directions are also included in
+the paper.
+To protect proprietary information and facilitate reproducibility, all the ex-
+perimental results reported in this paper are based on replayed traces of
+real workloads, but using a dummy model that follows the same architec-
+ture as LLaMA2-70B. The trace includes only the timing of request arrivals,
+the number of input tokens, and the number of output tokens, the remaped
+block hash, without any real user content. The trace is open-sourced at
+https://github.com/kvcache-ai/Mooncake.
+2 Preliminary and Problem Definition
+Modern
+
+=== SPLITWISE FIGURE 10 (p.5 & p.6) ===
+d Perf/$ efficiencies.
+IV. S PLITWISE
+Based on our characterization insights, we propose Splitwise,
+a technique to split the prompt and generation phases in the
+LLM inference on to separate machines.
+Figure 10 shows the high-level overview of Splitwise. We
+maintain two separate pools of machines for prompt and token
+processing. A third machine pool, the mixed pool, expands and
+contracts as needed by the workload. All machines are pre-
+loaded with the model of choice. When a new inference request
+arrives, the scheduler allocates it to a pair of machines ( i.e.,
+prompt and token). The prompt machines are responsible for
+generating the first token for an input query, by processing all
+the input prompt tokens in the prompt phase and generating the
+KV-cache. The prompt machine also sends over the KV-cache
+to the token machine, which continues the token generation
+until the response is complete. We use continuous batching at
+the token machines to maximize their utilization. Machines in
+mixed pool use mixed continuous batching.
+At a lower request rate, we target better latency in Splitwise,
+while, at a higher request rate, we target avoiding any
+performance or throughput reduction due to the fragmentation
+between prompt and token machine pools.
+Splitwise uses a hierarchical two-level scheduling as shown
+in Figure 10. The cluster-level scheduler (CLS) 1 is respon-
+sible for machine pool management and for routing incoming
+inference requests. The machine-level scheduler (MLS) 2
+maintains the pending queue and manages batching of requests
+at each machine.
+A. Cluster-level scheduling
+Machine pool management. The CLS maintains the prompt,
+token, and mixed machine pools 3 . Splitwise initially assigns
+5
+
+Cluster
+-
+Level Scheduler 
+(CLS)
+...
+Machine
+-
+Level 
+Scheduler (MLS)
+GPUs
+...
+Machine
+-
+Level 
+Scheduler (MLS)
+GPUs
+InfiniBand
+Prompt
+Pool
+Token
+Pool
+KV
+-
+cache
+transfer
+Pending Queue
+Pending Queue
+Fig. 10: High-level system diagram of Splitwise.
+machines to the prompt or token pool depending on the
+expected request load and input/output token distributions.
+Machines from the prompt or token pools may be dynamically
+moved into and out of the mixed pool to reduce fragmentation
+and meet SLOs at higher loads. A machine in the mixed pool
+retains its identity as a prompt or token machine and goes
+back to its original pool once there are no tasks of the opposite
+kind in its pending queue. Switching pools does not incur any
+noticeable latency. If the load distribution deviates considerably
+from initial assumptions, Splitwise employs a coarse grained
+re-purposing of machines and moves machines between the
+prompt and token pools. Re-purposing of machines is done
+infrequently, typically only if they stay in the mixed pool for
+a considerable amount of time.
+Request routing. CLS uses Join the Shortest Queue (JSQ)
+scheduling [39], [85] to assign a prompt and a token machine
+to each request. Queue lengths are defined by the number
+of pending tokens. Each machine regularly communicates to
+the CLS changes in its memory capacity or pending queue.
+Note that this does not happen at every iteration boundary.
+We simultaneously assign both the prompt and token machine
+when scheduling requests, since we can then overlap KV-cache
+transfers with prompt computation to reduce transfer overheads
+(Section IV-C).
+When routing requests, if the pending queue is bigger than
+a certain threshold, the CLS looks for target machines in the
+mixed pool. If the mixed pool is also full, it proceeds to look
+in the opposite pool ( i.e., a token machine to run prompts
+and vice versa) and moves the machine into the mixed pool.
+Machines in the mixed pool operate exactly as a non-Splitwise
+machine would, with mixed batching. Once the queue of mixed
+requests is drained, the CLS transitions the machine back to
+its original pool. For example, when the queue is too long, we
+can move a prompt machine to the mixed pool to run tokens;
+Prompt
+Itera�on 1
+KV-cache
+transfer per 
+iteration
+Token
+Itera�on 1
+Prompt 
+Machine
+Token 
+Machine
+(a) Serialized KV-cache transfer.
+KV-cache
+transfer per 
+layer
+Prompt
+Itera�on 1
+Token
+Itera�on 1
+Prompt 
+Machine
+Token 
+Machine (b) Optimized KV-cache transfer
+per-layer during prompt phase.
+Fig. 11: Optimizing KV-cache transfer in Splitwise.
+once the machine is done running tokens, we transition the
+machine back into the prompt pool.
+B. Machine-level scheduling
+The MLS runs on each machine and is responsible for
+tracking the GPU memory utilization, maintaining the pending
+queue 4 , deciding the batch for each iteration, and reporting
+the relevant status to the CLS.
+Prompt machines. The MLS simply uses first-come-first-serve
+(FCFS) to schedule prompts. The results in Figure 6a show
+that after 2048 prompt tokens, the throughput degrades. For
+this reason, the MLS restricts the batching of multiple prompts
+together to 2048 tokens in total. This is a configurable value,
+
+=== HELIX FIGURE 3 (p.7 & p.8) ===
+Helix: Serving LLMs over Heterogeneous GPUs and Network via Max-Flow ASPLOS ’25, March 30–April 3, 2025, Rotterdam, Netherlands
+Profiler
+Model Placement
+Planner
+Scheduler
+Cluster Info
+Placement
+Init
+Worker
+Coordinator
+Worker
+Exec
+Coordinator
+Worker FinishedNew Request
+Compute NodeQueue 2
+Layer 1
+Layer 2
+Queue 1
+Queue 3
+Layer 3
+Request
+Tensor
+Type-1 Type-2 Type-3 Model Layer
+Figure 3. Helix overview. In Helix, the coordinator plans model placement as described in Sec. 4.4. We only need to run
+model placement once for each cluster. When a new request arrives, the coordinator node runs Helix scheduler to assign it a
+per-request pipeline and sends it to the first node in the pipeline. Each compute node in the pipeline performs inference on the
+request on the layers it is responsible for and sends the (output for the) request to the next node in the pipeline. When the last
+node in the pipeline finishes performing inference on its layers, it will send the output token for the request to the coordinator
+(Worker Finished). The coordinator schedules generation of the next token for the request using the same pipeline.
+We remark that if𝑠𝑗 <𝑒𝑖 <𝑒𝑗, then requests coming from
+𝑐𝑖 will only infer layers [𝑒𝑖,𝑒𝑗) on𝑐𝑗. We call this partial
+inference. If partial inference is not allowed, then the connec-
+tion validity constraints can be simplified to𝑑𝑖,𝑗 = 1 only if
+𝑒𝑖 =𝑠𝑗, which linearizes to two constraints𝐿·𝑑𝑖,𝑗 ≤𝐿+𝑠𝑗−𝑒𝑖
+and𝐿·𝑑𝑖,𝑗 ≤𝐿−𝑠𝑗+𝑒𝑖.
+Constraint-5: transmission throughput. We only allow
+flow to pass through valid network connections, and the
+flow should not be larger than the connection’s maximum
+transmission throughput. To enforce this constraint, we add
+𝑓𝑖,𝑗 ≤ 𝑑𝑖,𝑗·𝑆𝑖,𝑗 as a constraint into the MILP problem. 𝑆𝑖,𝑗
+is the maximum number of tokens that can be transmitted
+through the network connection, which can be calculated
+via profiling and using methods mentioned in Sec. 4.3.
+Optimization target. The MILP problem aims to find a
+model placement that satisfies all constraints and yields the
+highest max flow for the cluster. This optimization target
+can be expressed as maximizing the sum of flow from source,
+i.e. maximizing ˝
+𝑖𝑓𝑠𝑜𝑢𝑟𝑐𝑒,𝑖 .
+MILP solution orchestration. After the MILP solver finds
+a solution that satisfies all constraints, we can orchestrate
+it into a model placement plan and construct the graph ab-
+straction of the cluster. For compute node𝑐𝑖,𝑠𝑖 and𝑒𝑖 give
+us the model layers𝑐𝑖 should load into its GPU.
+4.5 Analyzing and Speeding up MILP
+As Table 5 and 6 show, the number of variables and con-
+straints in the MILP problem scales linearly with the number
+of compute nodes and network connections. For large clus-
+ters with more than 40 nodes, it may still take hours before
+the MILP solver gives a reasonably good solution. To expe-
+dite the MILP solving process for large clusters, we introduce
+three optimizations. First, we prune some of the slow net-
+work connections in the cluster. Evaluation in Sec. 6.8 shows
+that this effectively reduces the
+
+=== PIPERAG (p.2 & p.3) ===
+PipeRAG: Fast Retrieval-Augmented Generation via Algorithm-System Co-design
+Figure 1. Based on three performance-centric observations (O1∼O3), PipeRAG combines a system-aware algorithm integrating pipeline
+parallelism (S1) with flexible retrieval intervals (S2) and an algorithm-aware retrieval system guided by a performance model (S3).
+increasing end-to-end generation latency (S3).
+Our evaluation of PipeRAG, involving various evaluation
+datasets and using large databases based with up to 200
+billion tokens, clearly illustrates its efficiency in both gen-
+eration performance (latency) and generation quality (per-
+plexity). Specifically, the quality-performance Pareto fron-
+tier of PipeRAG significantly outperforms that of RETRO :
+PipeRAG can achieve up to 2.6× speedup in latency with-
+out compromising perplexity; alternatively, maintaining the
+same latency allows PipeRAG to reduce perplexity by as
+much as 0.93 compared to RETRO . These encouraging
+results highlight the importance of algorithm-system co-
+design in retrieval-augmented generation, paving the way
+for deploying PipeRAG in future RAG systems.
+Contributions: We propose PipeRAG, the first algorithm-
+system co-design approach aimed at improving retrieval-
+augmented generation efficiency. Specifically:
+• We design a system-aware RAG algorithm that lever-
+ages pipeline parallelism, whose efficiency is further
+improved by supporting flexible retrieval intervals.
+• We propose an algorithm-aware retrieval system that
+uses performance models to dynamically balance
+search quality and performance.
+• We showcase the impressive performance of PipeRAG
+in various datasets, demonstrating the importance of
+algorithm-system co-design in optimizing RAG.
+2. Background and Motivation
+Sequence generation quality of LLMs can be im-
+proved through periodically retrieving from large token
+databases (Borgeaud et al., 2022; Norlund et al., 2023; Ram
+et al., 2023). Here, periodic retrievals, instead of retrieving
+only once, are essential in handling potential contextual
+shifts during generation, such as topic changes, ensuring
+alignments between the retrieved content and the evolving
+generation context (a concrete example can be found in
+Appendix A). RETRO is a representative model in this cat-
+egory (Borgeaud et al., 2022). As illustrated in Figure 2,
+RETRO integrates a retrieval system with an inference sys-
+tem for token generation. It employs an encoder for incorpo-
+rating retrieved tokens and a decoder for token generation.
+Database construction. A RETRO database comprises a
+large collection of documents segmented into n chunks of
+tokens S = ( S1, . . . , Sn), where each chunk Si spans m
+tokens. These token chunks are each converted into vector
+representations R(S). The database is then structured as
+a key-value store, with keys being the vector representa-
+tions R(S) and values corresponding to the original token
+chunks S, along with F , in which Fi representing the im-
+mediately following token chunks of each chunk Si. Given
+a query vector q, the database performs an approximate
+ne
+
+=== SPECULATIVE RAG (p.2) ===
+Score( αi | Q, βi )
+αi
+Evaluate drafts by Generalist
+LM & Accept the best draftβi
+A=αi
+…
+12Retrieved DocumentsAEvidence-supported AnswersA Knowledge-intensive QueryQ
+ A Generalist LM
+ A Specialist LM
+Figure 1: Illustration of different RAG approaches. Given a knowledge-intensive query Q and
+retrieved documents, (a) Standard RAG incorporates all documents into the prompt, increasing in-
+put length and slowing inference; (b) Self-Reflective RAG (Asai et al., 2023) requires specialized
+instruction-tuning of the general-purpose language model (LM) to generate specific tags for self-
+reflection; (c) Corrective RAG (Yan et al., 2024) employs an external retrieval evaluator to refine
+document quality, focusing solely on contextual information without enhancing reasoning capabili-
+ties; (d) In contrast, our proposed SPECULATIVE RAG leverages a larger generalist LM to efficiently
+verify multiple RAG drafts produced in parallel by a smaller, specialized LM. Each draft is gener-
+ated from a distinct subset of retrieved documents, providing diverse perspectives on the evidence
+while minimizing the number of input tokens per draft.
+concentrates on improving the quality of contextual information in retrieval outcomes, but often ne-
+glecting the latency issues associated with these systems (Ma et al., 2023; Baek et al., 2023; Yan
+et al., 2024; Xie et al., 2023; Asai et al., 2023; Feng et al., 2023). These methods typically rely on
+multiple refinement iterations or customized instruction-tuning for self-critique abilities. Integrat-
+ing such enhancements into generic LMs requires additional training or increased latency, posing
+practical challenges in real-world applications.
+To this end, we introduce SPECULATIVE RAG, a RAG framework designed to offload computational
+burden to a smaller, specialist LM that serves as an efficient and robust RAG module for existing
+generalist LMs. Inspired by Speculative Decoding (Leviathan et al., 2023; Chen et al., 2023a; Xia
+et al., 2024a), which accelerates auto-regressive LM inference by concurrently generating multiple
+draft tokens with a smaller model and verifying them in parallel with the base model, our approach
+adapts this concept to RAG.
+In S PECULATIVE RAG, we partition retrieved documents into subsets for drafting answer candi-
+dates. We cluster the retrieved documents by content similarity and sample one document from
+each cluster to form a subset, minimizing redundancy and maximizing diversity. These document
+subsets are then fed to multiple instances of the RAG module, which generate draft answers with
+corresponding rationales in parallel. This smaller, specialized RAG module, excels at reasoning over
+retrieved documents and can rapidly produce accurate responses. Subsequently, the generalist LM
+bypasses the detailed review of potentially repetitive documents, focusing instead on validating the
+drafts against the rationales to determine the most accurate answer. We utilize the strong language
+modeling capabilities of generalist LMs, calculating the conditional generation probability of the
+answer drafts and rationales as a confidence score. Our key contributions are:
+• We introduce a novel RAG framework that e

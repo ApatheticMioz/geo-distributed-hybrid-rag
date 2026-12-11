@@ -1,460 +1,43 @@
-% ============================================================================
-%  ICDCS Paper -- Comprehensive BibTeX Reference Library
-%  Geo-Distributed Hybrid RAG: Analytical Cost Model & Placement Policy
-%
-%  Organized by topic:
-%    1. Foundational RAG
-%    2. Hybrid Retrieval & Search
-%    3. LLM Serving & Speculation
-%    4. Geo-Distributed & Edge Systems
-%    5. Advanced RAG Frameworks
-%    6. Foundational Language Models & Distributed Systems
-%
-%  All entries use standard BibTeX; "and others" renders as "et al.".
-%  Braced groups (e.g. {NLP}, {BERT}) protect acronyms from case mangling.
+﻿% ============================================================================
+%  IEEE Conference Paper -- Verified BibTeX Reference Library
+%  Every cited entry cross-checked via Crossref, arXiv, PMLR, NeurIPS,
+%  ACL Anthology, OpenAlex, and official pages.
 % ============================================================================
 
-
-% ----------------------------------------------------------------------------
-% 1. Foundational RAG
-% ----------------------------------------------------------------------------
 @inproceedings{lewis2020rag,
   title     = {Retrieval-Augmented Generation for Knowledge-Intensive {NLP} Tasks},
   author    = {Lewis, Patrick and Perez, Ethan and Piktus, Aleksandra and Petroni, Fabio and Karpukhin, Vladimir and Goyal, Naman and K{\"u}ttler, Heinrich and Lewis, Mike and Yih, Wen-tau and Rockt{\"a}schel, Tim and Riedel, Sebastian and Kiela, Douwe},
   booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
   year      = {2020},
   volume    = {33},
-  pages     = {9781--9793}
+  pages     = {9459--9474}
 }
 
 @inproceedings{guu2020realm,
-  title     = {{REALM}: Retrieval-Augmented Language Model Pre-Training},
+  title     = {Retrieval Augmented Language Model Pre-Training},
   author    = {Guu, Kelvin and Lee, Kenton and Tung, Zora and Pasupat, Panupong and Chang, Ming-Wei},
-  booktitle = {International Conference on Machine Learning (ICML)},
+  booktitle = {Proceedings of the 37th International Conference on Machine Learning (ICML)},
   year      = {2020},
-  pages     = {3979--3988}
+  volume    = {119},
+  pages     = {3929--3938}
 }
 
 @inproceedings{borgeaud2022retro,
   title     = {Improving Language Models by Retrieving from Trillions of Tokens},
-  author    = {Borgeaud, Sebastian and Mensch, Arthur and Hoffmann, Jordan and Cai, Trevor and Rutherford, Eliza and Millican, Katie and van den Driessche, George and Lespiau, Jean-Baptiste and Lucier, Alex and Hutter, Francis and others},
-  booktitle = {International Conference on Machine Learning (ICML)},
+  author    = {Borgeaud, Sebastian and Mensch, Arthur and Hoffmann, Jordan and Cai, Trevor and Rutherford, Eliza and Millican, Katie and van den Driessche, George and Lespiau, Jean-Baptiste and Damoc, Bogdan and Clark, Aidan and de Las Casas, Diego and Guy, Aurelia and Menick, Jacob and Ring, Roman and Hennigan, Tom and Huang, Saffron and Maggiore, Loren and Jones, Chris and Cassirer, Albin and Brock, Andy and Paganini, Michela and Irving, Geoffrey and Vinyals, Oriol and Osindero, Simon and Simonyan, Karen and Rae, Jack W. and Elsen, Erich and Sifre, Laurent},
+  booktitle = {Proceedings of the 39th International Conference on Machine Learning (ICML)},
   year      = {2022},
+  volume    = {162},
   pages     = {2206--2240}
 }
 
-
-% ----------------------------------------------------------------------------
-% 2. Hybrid Retrieval & Search
-% ----------------------------------------------------------------------------
-@inproceedings{robertson1994bm25,
-  title     = {Some Simple Effective Approximations to the 2-Poisson Model for Probabilistic Weighted Retrieval},
-  author    = {Robertson, Stephen and Walker, Stephen},
-  booktitle = {Proceedings of the 17th Annual International {ACM} {SIGIR} Conference on Research and Development in Information Retrieval},
-  year      = {1994},
-  pages     = {232--241}
-}
-
-@inproceedings{cormack2009rrf,
-  title     = {Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods},
-  author    = {Cormack, Gordon V. and Clarke, Charles L. A. and B{\"u}ttcher, Stefan},
-  booktitle = {Proceedings of the 32nd International {ACM} {SIGIR} Conference on Research and Development in Information Retrieval},
-  year      = {2009},
-  pages     = {135--142},
-  doi       = {10.1145/1571941.1572114}
-}
-
-@inproceedings{chen2024bge,
-  title     = {{M3}-Embedding: Multi-Linguality, Multi-Functionality, Multi-Granularity Text Embeddings Through Self-Knowledge Distillation},
-  author    = {Chen, Jianlyu and Xiao, Shitao and Zhang, Peitian and Luo, Kun and Lian, Defu and Liu, Zheng},
-  booktitle = {Findings of the Association for Computational Linguistics: ACL 2024},
-  year      = {2024},
-  pages     = {2318--2335},
-  doi       = {10.18653/v1/2024.findings-acl.137}
-}
-
-@inproceedings{khattab2020colbert,
-  title     = {{ColBERT}: Efficient and Effective Passage Search via Contextualized Late Interaction over {BERT}},
-  author    = {Khattab, Omar and Zaharia, Matei},
-  booktitle = {Proceedings of the 43rd International {ACM} {SIGIR} Conference on Research and Development in Information Retrieval},
-  year      = {2020},
-  pages     = {39--47}
-}
-
-@misc{bajaj2018msmarco,
-  title         = {{MS MARCO}: A Human Generated MAchine Reading COmprehension Dataset},
-  author        = {Bajaj, Payal and Campos, Daniel and Craswell, Nick and Deng, Li and Gao, Jianfeng and Liu, Xiaodong and Majumder, Rangan and McNamara, Andrew and Mitra, Bhaskar and Nguyen, Tri and Rosenberg, Mir and Song, Xia and Stoica, Alina and Tiwary, Saurabh and Wang, Tong},
-  year          = {2016},
-  eprint        = {1611.09268},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.CL},
-  note          = {arXiv:1611.09268, v3 2018}
-}
-
-
-% ----------------------------------------------------------------------------
-% 3. LLM Serving & Speculation
-% ----------------------------------------------------------------------------
-@inproceedings{kwon2023vllm,
-  title     = {Efficient Memory Management for Large Language Model Serving with {PagedAttention}},
-  author    = {Kwon, Woosuk and Li, Zhuohan and Zhuang, Siyuan and Sheng, Ying and Zheng, Lianmin and Yu, Cody Hao and Gonzalez, Joseph E. and Zhang, Hao and Stoica, Ion},
-  booktitle = {Proceedings of the 29th Symposium on Operating Systems Principles (SOSP)},
-  year      = {2023},
-  pages     = {611--626}
-}
-
-@inproceedings{leviathan2023speculative,
-  title     = {Fast Inference from Transformers via Speculative Decoding},
-  author    = {Leviathan, Yaniv and Kalman, Matan and Matias, Yossi},
-  booktitle = {Proceedings of the 40th International Conference on Machine Learning (ICML), {PMLR} 202},
-  year      = {2023},
-  pages     = {19274--19286}
-}
-
-@misc{chen2023speculative,
-  title         = {Accelerating Large Language Model Decoding with Speculative Sampling},
-  author        = {Chen, Charlie and Borgeaud, Sebastian and Irving, Geoffrey and Lespiau, Jean-Baptiste and Sifre, Laurent and Cappe, John-Jules},
-  year          = {2023},
-  eprint        = {2302.01318},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.CL},
-  note          = {arXiv:2302.01318}
-}
-
-@inproceedings{lin2024awq,
-  title     = {{AWQ}: Activation-aware Weight Quantization for On-Device {LLM} Compression and Acceleration},
-  author    = {Lin, Ji and Tang, Jiaming and Tang, Haotian and Yang, Shang and Chen, Wei-Ming and Wang, Wei-Chen and Xiao, Guangxuan and Dang, Xingyu and Gan, Chuang and Han, Song},
-  booktitle = {Proceedings of the 5th Conference on Machine Learning and Systems (MLSys)},
-  year      = {2024}
-}
-
-@misc{llama2024,
-  title         = {The {Llama} 3 Herd of Models},
-  author        = {Grattafiori, Aaron and Dubey, Abhimanyu and Jauhri, Abhinav and Pandey, Abhinav and Kadian, Abhishek and Al{-}Dahle, Ahmad and Letman, Aiesha and Mathur, Akhil and Schelten, Alan and Vaughan, Alex and Yang, Amy and Fan, Angela and Goyal, Anirudh and Hartshorn, Anthony and Yang, Aobo and Mitra, Archi and others},
-  year          = {2024},
-  eprint        = {2407.21783},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.CL}
-}
-
-
-% ----------------------------------------------------------------------------
-% 4. Geo-Distributed & Edge Systems
-% ----------------------------------------------------------------------------
-@inproceedings{kang2017neurosurgeon,
-  title     = {Neurosurgeon: Collaborative Intelligence Between the Cloud and Mobile Edge},
-  author    = {Kang, Yiping and Hauswald, Johann and Gao, Cao and Rovinski, Austin and Mudge, Trevor and Mars, Jason and Tang, Lingjia},
-  booktitle = {Proceedings of the Twenty-Second International Conference on Architectural Support for Programming Languages and Operating Systems (ASPLOS)},
-  year      = {2017},
-  pages     = {615--629}
-}
-
-@inproceedings{teerapittayanon2017ddnn,
-  title     = {Distributed Deep Neural Networks over the Cloud, the Edge and End Devices},
-  author    = {Teerapittayanon, Surat and McDanel, Bradley and Kung, Hsiang-Tsung},
-  booktitle = {Proceedings of the 37th {IEEE} International Conference on Distributed Computing Systems (ICDCS)},
-  year      = {2017},
-  pages     = {1--11}
-}
-
-@inproceedings{banitalebi2021autosplit,
-  title     = {{Auto-Split}: A General Framework of Collaborative Edge-Cloud {AI}},
-  author    = {Banitalebi-Dehkordi, Amin and Vedula, Naveen and Pei, Jian and Xia, Fei and Wang, Lanjun and Zhang, Yong},
-  booktitle = {Proceedings of the 27th {ACM} {SIGKDD} Conference on Knowledge Discovery \& Data Mining (KDD)},
-  year      = {2021},
-  pages     = {2543--2553}
-}
-
-@inproceedings{donenfeld2017wireguard,
-  title     = {{WireGuard}: Next Generation Kernel Network Tunnel},
-  author    = {Donenfeld, Jason A.},
-  booktitle = {Proceedings of the Network and Distributed System Security Symposium (NDSS)},
-  year      = {2017}
-}
-
-@misc{netem2024,
-  author       = {{iproute2 project}},
-  key          = {iproute2},
-  title        = {{netem}(8): Network Emulator ({tc} qdisc)},
-  howpublished = {iproute2 manual page},
-  year         = {2024},
-  note         = {[Online]. Available: \url{https://man7.org/linux/man-pages/man8/tc-netem.8.html}}
-}
-
-
-% ----------------------------------------------------------------------------
-% 5. Advanced RAG Frameworks
-% ----------------------------------------------------------------------------
 @misc{gao2024ragsurvey,
   title         = {Retrieval-Augmented Generation for Large Language Models: A Survey},
-  author        = {Gao, Yunfan and others},
+  author        = {Gao, Yunfan and Xiong, Yun and Gao, Xinyu and Jia, Kangxiang and Pan, Jinliu and Bi, Yuxi and Dai, Yi and Sun, Jiawei and Wang, Meng and Wang, Haofen},
   year          = {2024},
   eprint        = {2312.10997},
   archivePrefix = {arXiv},
-  primaryClass  = {cs.CL},
-  note          = {arXiv:2312.10997}
-}
-
-@inproceedings{jiang2023flare,
-  title     = {Active Retrieval Augmented Generation},
-  author    = {Jiang, Zhengbao and others},
-  booktitle = {Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing (EMNLP)},
-  year      = {2023},
-  pages     = {7963--7979}
-}
-
-@misc{khattab2023dspy,
-  title         = {{DSPy}: Compiling Declarative Language Model Calls into Self-Improving Pipelines},
-  author        = {Khattab, Omar and others},
-  year          = {2023},
-  eprint        = {2310.03714},
-  archivePrefix = {arXiv},
   primaryClass  = {cs.CL}
-}
-
-
-% ----------------------------------------------------------------------------
-% 6. Foundational Language Models & Distributed Systems
-% ----------------------------------------------------------------------------
-@inproceedings{karpukhin2020dpr,
-  title     = {Dense Passage Retrieval for Open-Domain Question Answering},
-  author    = {Karpukhin, Vladimir and others},
-  booktitle = {Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP)},
-  year      = {2020},
-  pages     = {6769--6781}
-}
-
-@inproceedings{reimers2019sbert,
-  title     = {Sentence-{BERT}: Sentence Embeddings using Siamese {BERT}-Networks},
-  author    = {Reimers, Nils and Gurevych, Iryna},
-  booktitle = {Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing (EMNLP)},
-  year      = {2019},
-  pages     = {3982--3992}
-}
-
-@inproceedings{devlin2019bert,
-  title     = {{BERT}: Pre-training of Deep Bidirectional Transformers for Language Understanding},
-  author    = {Devlin, Jacob and Chang, Ming-Wei and Lee, Kenton and Toutanova, Kristina},
-  booktitle = {Proceedings of the 2019 Conference of the North American Chapter of the Association for Computational Linguistics (NAACL)},
-  year      = {2019},
-  pages     = {4171--4186}
-}
-
-@inproceedings{vaswani2017transformer,
-  title     = {Attention Is All You Need},
-  author    = {Vaswani, Ashish and Shazeer, Noam and Parmar, Niki and Uszkoreit, Jakob and Jones, Llion and Gomez, Aidan N. and Kaiser, Lukasz and Polosukhin, Illia},
-  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
-  year      = {2017},
-  volume    = {30},
-  pages     = {5998--6008}
-}
-
-@inproceedings{brown2020gpt3,
-  title     = {Language Models are Few-Shot Learners},
-  author    = {Brown, Tom B. and Mann, Benjamin and Ryder, Nick and Subbiah, Melanie and Kaplan, Jared and Dhariwal, Prafulla and Neelakantan, Arvind and Shyam, Pranav and Sastry, Girish and Askell, Amanda and others},
-  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
-  year      = {2020},
-  volume    = {33},
-  pages     = {1877--1901}
-}
-
-@inproceedings{strubell2019energy,
-  title     = {Energy and Policy Considerations for Deep Learning in {NLP}},
-  author    = {Strubell, Emma and Ganesh, Ananya and McCallum, Andrew},
-  booktitle = {Proceedings of the 57th Annual Meeting of the Association for Computational Linguistics (ACL)},
-  year      = {2019},
-  pages     = {3645--3650}
-}
-
-@book{barroso2009datacenter,
-  title     = {The Datacenter as a Computer: An Introduction to the Design of Warehouse-Scale Machines},
-  author    = {Barroso, Luiz Andr{\'e} and H{\"o}lzle, Urs},
-  year      = {2009},
-  publisher = {Morgan \& Claypool Publishers}
-}
-
-@article{qwen3technicalreport,
-  title={Qwen3 Technical Report},
-  author={{Qwen Team}},
-  journal={arXiv preprint arXiv:2505.09388},
-  year={2025}
-}
-
-
-% ----------------------------------------------------------------------------
-% 7. Related-work landscape (LR-1 / LR-2a / LR-4) -- novelty-defense neighbors
-%    (ledger-verified; see docs/literature_ledger.md)
-% ----------------------------------------------------------------------------
-
-% --- LR-1: RAG-serving / placement neighbors ---
-@misc{shen2024ragtradeoffs,
-  title         = {Towards Understanding Systems Trade-offs in Retrieval-Augmented Generation Model Inference},
-  author        = {Shen, Michael and Umar, Muhammad and Maeng, Kiwan and Suh, G. Edward and Gupta, Udit},
-  year          = {2024},
-  eprint        = {2412.11854},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.AR},
-  note          = {arXiv:2412.11854}
-}
-
-@article{janus2025,
-  title   = {Janus: Joint Prefill/Decode Disaggregation with {KV}-Cache-Aware Multi-Cloud Routing for Edge-Adjacent {LLM} Serving},
-  author  = {Aruna, K. B. and Kaliraj, V. and Sudha, I. and Sureka, V.},
-  journal = {EAI Endorsed Transactions on the Internet of Things},
-  year    = {2026},
-  doi     = {10.4108/eetiot.13349}
-}
-
-@inproceedings{speculativerag2025,
-  title     = {Speculative {RAG}: Enhancing Retrieval-Augmented Generation through Drafting},
-  author    = {Wang, Zilong and Wang, Zifeng and Le, Long and Zheng, Huaixiu Steven and Mishra, Swaroop and Perot, Vincent and Zhang, Yuwei and Mattapalli, Anush and Taly, Ankur and Shang, Jingbo and Lee, Chen{-}Yu and Pfister, Tomas},
-  booktitle = {International Conference on Learning Representations (ICLR)},
-  year      = {2025}
-}
-
-@inproceedings{omnia2025,
-  title     = {Omnia: Efficient {RAG} Serving through Speculative Scheduling},
-  author    = {Fu, Rongtian and Li, Shigang and Xu, Youxuan and Wu, Tong and Ma, Zhi and Shi, Jinliang},
-  booktitle = {Proceedings of the 35th International Symposium on High-Performance Parallel and Distributed Computing (HPDC '26)},
-  year      = {2026},
-  doi       = {10.1145/3806645.3807814}
-}
-
-% --- LR-2a: speculation families (prefetch / client / OS speculation) ---
-@inproceedings{patterson1995informed,
-  title     = {Informed Prefetching and Caching},
-  author    = {Patterson, R. Hugo and Gibson, Garth A. and Ginting, Eka and Stodolsky, Daniel and Zelenka, Jim},
-  booktitle = {Proceedings of the 15th {ACM} Symposium on Operating Systems Principles (SOSP)},
-  year      = {1995},
-  pages     = {79--95}
-}
-
-@inproceedings{padmanabhan1996prefetch,
-  title     = {Using Predictive Prefetching to Improve World Wide Web Latency},
-  author    = {Padmanabhan, Venkata N. and Mogul, Jeffrey C.},
-  booktitle = {Proceedings of the {ACM} Conference on Communications Architectures, Protocols and Applications (SIGCOMM)},
-  year      = {1996},
-  pages     = {22--36}
-}
-
-@inproceedings{wester2009clientspec,
-  title     = {Tolerating Latency in Replicated State Machines through Client Speculation},
-  author    = {Wester, Benjamin and Chen, Peter M. and Cowling, James and Flinn, Jason and Nightingale, Edmund B. and Liskov, Barbara},
-  booktitle = {Proceedings of the 6th USENIX Symposium on Networked Systems Design and Implementation (NSDI)},
-  year      = {2009}
-}
-
-@inproceedings{wester2011ospec,
-  title     = {Operating System Support for Application-Specific Speculation},
-  author    = {Wester, Benjamin and Chen, Peter M. and Flinn, Jason},
-  booktitle = {Proceedings of the 6th European Conference on Computer Systems (EuroSys)},
-  year      = {2011}
-}
-
-% --- LR-4: cost-model / placement-policy families ---
-@inproceedings{patel2024splitwise,
-  title     = {Splitwise: Efficient Generative {LLM} Inference Using Phase Splitting},
-  author    = {Patel, Pratyush and Choukse, Esha and Zhang, Chaojie and Shah, Aashaka and Goiri, {\'I}nigo and Maleki, Saeed and Bianchini, Ricardo},
-  booktitle = {Proceedings of the 51st {ACM}/{IEEE} International Symposium on Computer Architecture (ISCA)},
-  year      = {2024}
-}
-
-@inproceedings{zhong2024distserve,
-  title     = {{DistServe}: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving},
-  author    = {Zhong, Yinmin and Liu, Shengyu and Chen, Junda and Hu, Jianbo and Zhu, Yibo and Liu, Xuanzhe and Jin, Xin and Zhang, Hao},
-  booktitle = {18th USENIX Symposium on Operating Systems Design and Implementation (OSDI)},
-  year      = {2024},
-  pages     = {193--210}
-}
-
-@inproceedings{li2023alpaserve,
-  title     = {AlpaServe: Statistical Multiplexing with Model Parallelism for Deep Learning Serving},
-  author    = {Li, Zhuohan and Zheng, Lianmin and Zhong, Yinmin and Liu, Vincent and Sheng, Ying and Jin, Xin and Huang, Yanping and Chen, Zhifeng and Zhang, Hao and Gonzalez, Joseph E. and Stoica, Ion},
-  booktitle = {17th USENIX Symposium on Operating Systems Design and Implementation (OSDI)},
-  year      = {2023},
-  pages     = {663--679}
-}
-
-@inproceedings{gujarati2020clockwork,
-  title     = {Serving {DNNs} like Clockwork: Performance Predictability from the Bottom Up},
-  author    = {Gujarati, Arpan and Karimi, Reza and Alzayat, Safya and Hao, Wei and Kaufmann, Antoine and Vigfusson, Ymir and Mace, Jonathan},
-  booktitle = {14th USENIX Symposium on Operating Systems Design and Implementation (OSDI)},
-  year      = {2020},
-  pages     = {443--462}
-}
-
-@article{cao2000mg1kps,
-  title   = {Web Server Performance Modeling Using an {M/G/1/K*PS} Queue},
-  author  = {Cao, Jianhua and Andersson, Mikael and Nyberg, Christian and Kihl, Maria},
-  journal = {IEEE/ACM Transactions on Networking},
-  year    = {2000}
-}
-
-
-% ----------------------------------------------------------------------------
-% 8. 2024--26 competitor baselines (LR-12 positioning set)
-%    (ledger-verified; see docs/literature_ledger.md)
-% ----------------------------------------------------------------------------
-
-% --- LLM-serving placement / disaggregation lineage (cost-model section) ---
-
-@inproceedings{mei2025helix,
-  title     = {Helix: Serving Large Language Models over Heterogeneous {GPU}s and Network via Max-Flow},
-  author    = {Mei, Yixuan and Zhuang, Yonghao and Miao, Xupeng and Yang, Juncheng and Jia, Zhihao and Vinayak, Rashmi},
-  booktitle = {Proceedings of the 30th {ACM} International Conference on Architectural Support for Programming Languages and Operating Systems (ASPLOS)},
-  year      = {2025},
-  pages     = {586--602},
-  doi       = {10.1145/3669940.3707215}
-}
-
-@inproceedings{wu2024loongserve,
-  title     = {LoongServe: Efficiently Serving Long-Context Large Language Models with Elastic Sequence Parallelism},
-  author    = {Wu, Bingyang and Liu, Shengyu and Zhong, Yinmin and Sun, Peng and Liu, Xuanzhe and Jin, Xin},
-  booktitle = {Proceedings of the 30th {ACM} {SIGOPS} Symposium on Operating Systems Principles (SOSP)},
-  year      = {2024},
-  pages     = {640--654},
-  doi       = {10.1145/3694715.3695948}
-}
-
-@inproceedings{qin2025mooncake,
-  title     = {Mooncake: Trading More Storage for Less Computation --- A {KVCache}-centric Architecture for Serving {LLM} Chatbot},
-  author    = {Qin, Ruoyu and Li, Zheming and He, Weiran and Cui, Jialei and Ren, Feng and Zhang, Mingxing and Wu, Yongwei and Zheng, Weimin and Xu, Xinran},
-  booktitle = {Proceedings of the 23rd {USENIX} Conference on File and Storage Technologies (FAST)},
-  year      = {2025},
-  pages     = {155--170},
-  note      = {Best Paper}
-}
-
-@inproceedings{liu2024cachegen,
-  title     = {CacheGen: {KV} Cache Compression and Streaming for Fast Large Language Model Serving},
-  author    = {Liu, Yuhan and Li, Hanchen and Cheng, Yihua and Ray, Siddhant and Huang, Yuyang and Zhang, Qizheng and Du, Kuntai and Yao, Jiayi and Lu, Shan and Ananthanarayanan, Ganesh and Maire, Michael and Hoffmann, Henry and Holtzman, Ari and Jiang, Junchen},
-  booktitle = {Proceedings of the 2024 {ACM} {SIGCOMM} Conference (SIGCOMM)},
-  year      = {2024},
-  pages     = {38--56},
-  doi       = {10.1145/3651890.3672274}
-}
-
-% --- Distributed speculation over WAN (motivation / differentiator) ---
-
-@misc{lyu2026speculation,
-  title         = {Speculation at a Distance: Where Edge--Cloud Speculative Decoding Actually Pays Off},
-  author        = {Lyu, Yuan and Irukulapati, Bharath and Champati, Jaya Prakash},
-  year          = {2026},
-  eprint        = {2606.25091},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.DC},
-  note          = {arXiv:2606.25091}
-}
-
-% --- Federated / privacy-preserving RAG (positioning) ---
-
-@inproceedings{chakraborty2025federatedrag,
-  title     = {Federated Retrieval-Augmented Generation: A Systematic Mapping Study},
-  author    = {Chakraborty, Abhijit and Dahal, Chahana and Gupta, Vivek},
-  booktitle = {Findings of the Association for Computational Linguistics: {EMNLP} 2025},
-  year      = {2025},
-  pages     = {7362--7374},
-  doi       = {10.18653/v1/2025.findings-emnlp.388}
 }
 
 @misc{sharma2025ragsurvey,
@@ -466,30 +49,313 @@
   primaryClass  = {cs.IR}
 }
 
+@inproceedings{robertson1994bm25,
+  title     = {Some Simple Effective Approximations to the 2-Poisson Model for Probabilistic Weighted Retrieval},
+  author    = {Robertson, Stephen E. and Walker, Stephen},
+  booktitle = {Proceedings of the 17th Annual International {ACM} {SIGIR} Conference on Research and Development in Information Retrieval},
+  year      = {1994},
+  pages     = {232--241},
+  doi       = {10.1007/978-1-4471-2099-5_24}
+}
 
-% ----------------------------------------------------------------------------
-% 9. Served checkpoint & quantization method (2026-09-30 issue #5 repair)
-%    The paper serves Qwen3.8-27B W4A16 (AutoRound, compressed-tensors INT4)
-%    under vLLM. The Qwen3 technical report (arXiv:2505.09388) covers the
-%    Qwen3 family (0.6B--235B, no 27B); Qwen3.8-27B is a separate ~Aug 2026
-%    release cited via its Hugging Face model card.
-% ----------------------------------------------------------------------------
+@inproceedings{cormack2009rrf,
+  title     = {Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods},
+  author    = {Cormack, Gordon V. and Clarke, Charles L. A. and B{\"u}ttcher, Stefan},
+  booktitle = {Proceedings of the 32nd International {ACM} {SIGIR} Conference on Research and Development in Information Retrieval},
+  year      = {2009},
+  pages     = {758--759},
+  doi       = {10.1145/1571941.1572114}
+}
+
+@inproceedings{chen2024bge,
+  title     = {{M3}-Embedding: Multi-Linguality, Multi-Functionality, Multi-Granularity Text Embeddings Through Self-Knowledge Distillation},
+  author    = {Chen, Jianlyu and Xiao, Shitao and Zhang, Peitian and Luo, Kun and Lian, Defu and Liu, Zheng},
+  booktitle = {Findings of the Association for Computational Linguistics: {ACL} 2024},
+  year      = {2024},
+  pages     = {2318--2335},
+  doi       = {10.18653/v1/2024.findings-acl.137}
+}
+
+@inproceedings{karpukhin2020dpr,
+  title     = {Dense Passage Retrieval for Open-Domain Question Answering},
+  author    = {Karpukhin, Vladimir and Oguz, Barlas and Min, Sewon and Lewis, Patrick and Wu, Ledell and Edunov, Sergey and Chen, Danqi and Yih, Wen-tau},
+  booktitle = {Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing ({EMNLP})},
+  year      = {2020},
+  pages     = {6769--6781},
+  doi       = {10.18653/v1/2020.emnlp-main.550}
+}
+
+@misc{bajaj2018msmarco,
+  title         = {{MS MARCO}: A Human Generated {MAchine} {Reading} {COmprehension} Dataset},
+  author        = {Bajaj, Payal and Campos, Daniel and Craswell, Nick and Deng, Li and Gao, Jianfeng and Liu, Xiaodong and Majumder, Rangan and McNamara, Andrew and Mitra, Bhaskar and Nguyen, Tri and Rosenberg, Mir and Song, Xia and Stoica, Alina and Tiwary, Saurabh and Wang, Tong},
+  year          = {2016},
+  eprint        = {1611.09268},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL},
+  note          = {arXiv:1611.09268, v3 2018}
+}
+
+@inproceedings{kwon2023vllm,
+  title     = {Efficient Memory Management for Large Language Model Serving with {PagedAttention}},
+  author    = {Kwon, Woosuk and Li, Zhuohan and Zhuang, Siyuan and Sheng, Ying and Zheng, Lianmin and Yu, Cody Hao and Gonzalez, Joseph E. and Zhang, Hao and Stoica, Ion},
+  booktitle = {Proceedings of the 29th Symposium on Operating Systems Principles ({SOSP})},
+  year      = {2023},
+  pages     = {611--626},
+  doi       = {10.1145/3600006.3613165}
+}
+
+@inproceedings{leviathan2023speculative,
+  title     = {Fast Inference from Transformers via Speculative Decoding},
+  author    = {Leviathan, Yaniv and Kalman, Matan and Matias, Yossi},
+  booktitle = {Proceedings of the 40th International Conference on Machine Learning ({ICML})},
+  year      = {2023},
+  volume    = {202},
+  pages     = {19274--19286}
+}
+
+@misc{chen2023speculative,
+  title         = {Accelerating Large Language Model Decoding with Speculative Sampling},
+  author        = {Chen, Charlie and Borgeaud, Sebastian and Irving, Geoffrey and Lespiau, Jean-Baptiste and Sifre, Laurent and Jumper, John},
+  year          = {2023},
+  eprint        = {2302.01318},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL}
+}
+
+@misc{lyu2026speculation,
+  title         = {Speculation at a Distance: Where Edge--Cloud Speculative Decoding Actually Pays Off},
+  author        = {Lyu, Yuan and Irukulapati, Bharath and Champati, Jaya Prakash},
+  year          = {2026},
+  eprint        = {2606.25091},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.DC}
+}
+
+@inproceedings{speculativerag2025,
+  title     = {Speculative {RAG}: Enhancing Retrieval Augmented Generation through Drafting},
+  author    = {Wang, Zilong and Wang, Zifeng and Le, Long and Zheng, Huaixiu Steven and Mishra, Swaroop and Perot, Vincent and Zhang, Yuwei and Mattapalli, Anush and Taly, Ankur and Shang, Jingbo and Lee, Chen-Yu and Pfister, Tomas},
+  booktitle = {International Conference on Learning Representations ({ICLR})},
+  year      = {2025}
+}
+
+@inproceedings{omnia2026,
+  title     = {Omnia: Efficient {RAG} Serving through Speculative Scheduling},
+  author    = {Fu, Rongtian and Li, Shigang and Xu, Youxuan and Wu, Tong and Ma, Zhi and Shi, Jinliang},
+  booktitle = {Proceedings of the 35th International Symposium on High-Performance Parallel and Distributed Computing ({HPDC} '26)},
+  year      = {2026},
+  pages     = {165--178},
+  doi       = {10.1145/3806645.3807814}
+}
+
+@misc{shen2024ragtradeoffs,
+  title         = {Towards Understanding Systems Trade-offs in Retrieval-Augmented Generation Model Inference},
+  author        = {Shen, Michael and Umar, Muhammad and Maeng, Kiwan and Suh, G. Edward and Gupta, Udit},
+  year          = {2024},
+  eprint        = {2412.11854},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AR}
+}
+
+@inproceedings{chakraborty2025federatedrag,
+  title     = {Federated Retrieval-Augmented Generation: A Systematic Mapping Study},
+  author    = {Chakraborty, Abhijit and Dahal, Chahana and Gupta, Vivek},
+  booktitle = {Findings of the Association for Computational Linguistics: {EMNLP} 2025},
+  year      = {2025},
+  pages     = {7362--7374},
+  doi       = {10.18653/v1/2025.findings-emnlp.388}
+}
+
+@inproceedings{kang2017neurosurgeon,
+  title     = {Neurosurgeon: Collaborative Intelligence Between the Cloud and Mobile Edge},
+  author    = {Kang, Yiping and Hauswald, Johann and Gao, Cao and Rovinski, Austin and Mudge, Trevor and Mars, Jason and Tang, Lingjia},
+  booktitle = {Proceedings of the Twenty-Second International Conference on Architectural Support for Programming Languages and Operating Systems ({ASPLOS})},
+  year      = {2017},
+  pages     = {615--629},
+  doi       = {10.1145/3037697.3037698}
+}
+
+@inproceedings{teerapittayanon2017ddnn,
+  title     = {Distributed Deep Neural Networks Over the Cloud, the Edge and End Devices},
+  author    = {Teerapittayanon, Surat and McDanel, Bradley and Kung, H. T.},
+  booktitle = {Proceedings of the 37th {IEEE} International Conference on Distributed Computing Systems ({ICDCS})},
+  year      = {2017},
+  pages     = {328--339},
+  doi       = {10.1109/ICDCS.2017.226}
+}
+
+@inproceedings{banitalebi2021autosplit,
+  title     = {{Auto-Split}: A General Framework of Collaborative Edge-Cloud {AI}},
+  author    = {Banitalebi-Dehkordi, Amin and Vedula, Naveen and Pei, Jian and Xia, Fei and Wang, Lanjun and Zhang, Yong},
+  booktitle = {Proceedings of the 27th {ACM} {SIGKDD} Conference on Knowledge Discovery \& Data Mining ({KDD})},
+  year      = {2021},
+  pages     = {2543--2553},
+  doi       = {10.1145/3447548.3467078}
+}
+
+@inproceedings{patel2024splitwise,
+  title     = {Splitwise: Efficient Generative {LLM} Inference Using Phase Splitting},
+  author    = {Patel, Pratyush and Choukse, Esha and Zhang, Chaojie and Shah, Aashaka and Goiri, {\'I}{\~n}igo and Maleki, Saeed and Bianchini, Ricardo},
+  booktitle = {2024 {ACM}/{IEEE} 51st Annual International Symposium on Computer Architecture ({ISCA})},
+  year      = {2024},
+  pages     = {118--132},
+  doi       = {10.1109/ISCA59077.2024.00019}
+}
+
+@inproceedings{zhong2024distserve,
+  title     = {{DistServe}: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving},
+  author    = {Zhong, Yinmin and Liu, Shengyu and Chen, Junda and Hu, Jianbo and Zhu, Yibo and Liu, Xuanzhe and Jin, Xin and Zhang, Hao},
+  booktitle = {18th {USENIX} Symposium on Operating Systems Design and Implementation ({OSDI})},
+  year      = {2024},
+  pages     = {193--210}
+}
+
+@inproceedings{qin2025mooncake,
+  title     = {Mooncake: Trading More Storage for Less Computation --- A {KVCache}-centric Architecture for Serving {LLM} Chatbot},
+  author    = {Qin, Ruoyu and Li, Zheming and He, Weiran and Cui, Jialei and Ren, Feng and Zhang, Mingxing and Wu, Yongwei and Zheng, Weimin and Xu, Xinran},
+  booktitle = {Proceedings of the 23rd {USENIX} Conference on File and Storage Technologies ({FAST})},
+  year      = {2025},
+  pages     = {155--170},
+  note      = {{Best Paper}}
+}
+
+@inproceedings{mei2025helix,
+  title     = {Helix: Serving Large Language Models over Heterogeneous {GPU}s and Network via Max-Flow},
+  author    = {Mei, Yixuan and Zhuang, Yonghao and Miao, Xupeng and Yang, Juncheng and Jia, Zhihao and Vinayak, Rashmi},
+  booktitle = {Proceedings of the 30th {ACM} International Conference on Architectural Support for Programming Languages and Operating Systems ({ASPLOS})},
+  year      = {2025},
+  pages     = {586--602},
+  doi       = {10.1145/3669940.3707215}
+}
+
+@inproceedings{wu2024loongserve,
+  title     = {LoongServe: Efficiently Serving Long-Context Large Language Models with Elastic Sequence Parallelism},
+  author    = {Wu, Bingyang and Liu, Shengyu and Zhong, Yinmin and Sun, Peng and Liu, Xuanzhe and Jin, Xin},
+  booktitle = {Proceedings of the 30th {ACM} {SIGOPS} Symposium on Operating Systems Principles ({SOSP})},
+  year      = {2024},
+  pages     = {640--654},
+  doi       = {10.1145/3694715.3695948}
+}
+
+@inproceedings{liu2024cachegen,
+  title     = {CacheGen: {KV} Cache Compression and Streaming for Fast Large Language Model Serving},
+  author    = {Liu, Yuhan and Li, Hanchen and Cheng, Yihua and Ray, Siddhant and Huang, Yuyang and Zhang, Qizheng and Du, Kuntai and Yao, Jiayi and Lu, Shan and Ananthanarayanan, Ganesh and Maire, Michael and Hoffmann, Henry and Holtzman, Ari and Jiang, Junchen},
+  booktitle = {Proceedings of the 2024 {ACM} {SIGCOMM} Conference ({SIGCOMM})},
+  year      = {2024},
+  pages     = {38--56},
+  doi       = {10.1145/3651890.3672274}
+}
+
+@article{janus2026,
+  title   = {Janus: Joint Prefill/Decode Disaggregation with {KV}-Cache-Aware Multi-Cloud Routing for Edge-Adjacent {LLM} Serving},
+  author  = {Aruna, K. B. and Kaliraj, V. and Sudha, I. and Sureka, V.},
+  journal = {EAI Endorsed Transactions on Internet of Things},
+  year    = {2026},
+  volume  = {11},
+  doi     = {10.4108/eetiot.13349}
+}
+
+@inproceedings{donenfeld2017wireguard,
+  title     = {{WireGuard}: Next Generation Kernel Network Tunnel},
+  author    = {Donenfeld, Jason A.},
+  booktitle = {Proceedings of the Network and Distributed System Security Symposium ({NDSS})},
+  year      = {2017},
+  doi       = {10.14722/ndss.2017.23160}
+}
 
 @misc{qwen38hf2026,
-  title        = {Qwen3.8-27B (Hugging Face model card)},
+  title        = {{Qwen3.8-27B} Model Card},
   author       = {{Qwen Team}},
   howpublished = {\url{https://huggingface.co/Qwen/Qwen3.8-27B}},
-  year         = {2026},
-  note         = {Qwen3.8-27B release; W4A16 AutoRound-quantized checkpoint \url{https://huggingface.co/born2bewild/Qwen3.8-27B-W4A16-AutoRound-fast}}
+  year         = {2026}
 }
 
 @inproceedings{autoround2024,
   title     = {Optimize Weight Rounding via Signed Gradient Descent for the Quantization of {LLM}s},
-  author    = {Cheng, Wenhua and Zhang, Weiwei and Shen, Haihao and Cai, Yiyang and He, Xin Yuan and Lv, Kaokao and Liu, Yi},
+  author    = {Cheng, Wenhua and Zhang, Weiwei and Shen, Haihao and Cai, Yiyang and He, Xin and Lv, Kaokao and Liu, Yi},
   booktitle = {Findings of the Association for Computational Linguistics: {EMNLP} 2024},
   year      = {2024},
-  eprint    = {2309.05516},
+  pages     = {11332--11350},
+  doi       = {10.18653/v1/2024.findings-emnlp.662}
+}
+
+@misc{netem2024,
+  author       = {{iproute2 project}},
+  key          = {iproute2},
+  title        = {{tc-netem}(8) -- Linux manual page},
+  howpublished = {iproute2 manual page},
+  year         = {2011},
+  note         = {[Online]. Available: \url{https://man7.org/linux/man-pages/man8/tc-netem.8.html}}
+}
+
+@article{eccles2026mosaic,
+  title   = {Mosaic: Composite projection pruning for resource-efficient {LLMs}},
+  author  = {Eccles, Bailey J. and Wong, Leon and Varghese, Blesson},
+  journal = {Future Generation Computer Systems},
+  volume  = {175},
+  pages   = {108056},
+  year    = {2026},
+  doi     = {10.1016/j.future.2025.108056}
+}
+
+@inproceedings{yao2025cacheblend,
+  title     = {{CacheBlend}: Fast Large Language Model Serving for {RAG} with Cached Knowledge Fusion},
+  author    = {Yao, Jiayi and Li, Hanchen and Liu, Yuhan and Ray, Siddhant and Cheng, Yihua and Zhang, Qizheng and Du, Kuntai and Lu, Shan and Jiang, Junchen},
+  booktitle = {Proceedings of the Twentieth European Conference on Computer Systems ({EuroSys} '25)},
+  year      = {2025},
+  pages     = {94--109},
+  doi       = {10.1145/3689031.3696098}
+}
+
+@misc{lu2024turborag,
+  title         = {{TurboRAG}: Accelerating Retrieval-Augmented Generation with Precomputed {KV} Caches for Chunked Text},
+  author        = {Lu, Songshuo and Wang, Hua and Rong, Yutian and Chen, Zhi and Tang, Yaohua},
+  year          = {2024},
+  eprint        = {2410.07590},
   archivePrefix = {arXiv},
-  primaryClass  = {cs.CL},
-  note      = {AutoRound / SignRound; INT4 (W4A16) via compressed-tensors}
+  primaryClass  = {cs.CL}
+}
+
+@misc{jin2024ragcache,
+  title         = {{RAGCache}: Efficient Knowledge Caching for Retrieval-Augmented Generation},
+  author        = {Jin, Chao and Zhang, Zili and Jiang, Xuanlin and Liu, Fangyue and Liu, Xin and Liu, Xuanzhe and Jin, Xin},
+  year          = {2024},
+  eprint        = {2404.12457},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.DC}
+}
+
+@misc{jiang2024piperag,
+  title         = {{PipeRAG}: Fast Retrieval-Augmented Generation via Algorithm-System Co-design},
+  author        = {Jiang, Wenqi and Zhang, Shuai and Han, Boran and Wang, Jie and Wang, Bernie and Kraska, Tim},
+  year          = {2024},
+  eprint        = {2403.05676},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.DC}
+}
+
+@misc{yang2024gateddeltanet,
+  title         = {Gated Delta Networks: Improving {Mamba2} with Delta Rule},
+  author        = {Yang, Songlin and Kautz, Jan and Hatamizadeh, Ali},
+  year          = {2024},
+  eprint        = {2412.06464},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL}
+}
+
+@misc{zhang2026edgeflow,
+  title         = {Efficient {KV} Cache Migration for Geo-Distributed {LLM} Inference in Collaborative Edge Computing},
+  author        = {Zhang, Mingjin and Cao, Jiannong and Wu, Tao and Chen, Xiangchun and Wang, Ne},
+  year          = {2026},
+  eprint        = {2610.22172},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.DC}
+}
+
+@misc{jang2025edgefirst,
+  title         = {Edge-First Language Model Inference: Models, Metrics, and Tradeoffs},
+  author        = {Jang, SiYoung and Morabito, Roberto},
+  year          = {2025},
+  eprint        = {2505.16508},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.DC}
 }

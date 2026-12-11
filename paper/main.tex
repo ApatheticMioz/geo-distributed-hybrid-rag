@@ -8,8 +8,7 @@
 \usepackage{tabularx}
 \usepackage{balance}
 
-% --- Typography & Spacing for Strict 6-Page IEEE Conference Format ---
-% Float placement controls
+% --- Typography & Spacing for 6-Page IEEE Conference Format ---
 \setcounter{topnumber}{4}
 \setcounter{totalnumber}{6}
 \setcounter{dbltopnumber}{2}
@@ -19,9 +18,9 @@
 \renewcommand{\dbltopfraction}{0.95}
 \renewcommand{\dblfloatpagefraction}{0.85}
 
-\setlength{\textfloatsep}{5pt plus 1pt minus 1pt}
+\setlength{\textfloatsep}{4.5pt plus 1.5pt minus 1pt}
 \setlength{\floatsep}{4pt plus 1pt minus 1pt}
-\setlength{\dbltextfloatsep}{5pt plus 1pt minus 1pt}
+\setlength{\dbltextfloatsep}{5pt plus 1.5pt minus 1pt}
 \setlength{\dblfloatsep}{4pt plus 1pt minus 1pt}
 \setlength{\emergencystretch}{1.5em}
 
@@ -37,24 +36,22 @@
 }
 
 \makeatletter
-\def\section{\@startsection{section}{1}{\z@}{1.0ex plus 0.2ex minus 0.2ex}{0.5ex plus 0.1ex minus 0.1ex}{\normalfont\normalsize\centering\scshape}}
-\def\subsection{\@startsection{subsection}{2}{\z@}{0.9ex plus 0.1ex minus 0.1ex}{0.4ex plus 0.1ex minus 0.1ex}{\normalfont\normalsize\itshape}}
+\def\section{\@startsection{section}{1}{\z@}{1.0ex plus 0.2ex minus 0.2ex}{0.45ex plus 0.1ex minus 0.1ex}{\normalfont\normalsize\centering\scshape}}
+\def\subsection{\@startsection{subsection}{2}{\z@}{0.85ex plus 0.15ex minus 0.15ex}{0.4ex plus 0.1ex minus 0.1ex}{\normalfont\normalsize\itshape}}
 \makeatother
 
-\setlength{\abovedisplayskip}{2pt plus 1pt minus 1pt}
-\setlength{\belowdisplayskip}{2pt plus 1pt minus 1pt}
+\setlength{\abovedisplayskip}{2.2pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{2.2pt plus 1pt minus 1pt}
 \setlength{\abovedisplayshortskip}{0pt plus 1pt}
 \setlength{\belowdisplayshortskip}{0pt plus 1pt}
 
-% Balanced bibliography formatting
-\def\IEEEbibitemsep{-0.8pt}
+\def\IEEEbibitemsep{0pt}
 \def\BIBdecl{%
   \fontsize{6.8pt}{7.6pt}\selectfont
-  \setlength{\itemsep}{-0.9pt plus 0.1pt}%
+  \setlength{\itemsep}{0pt plus 0.1pt}%
   \setlength{\parsep}{0pt}%
 }
 
-% Notation helpers
 \newcommand{\Tsparse}{T_{\mathrm{sparse}}}
 \newcommand{\Tdense}{T_{\mathrm{dense}}}
 \newcommand{\Tfusion}{T_{\mathrm{fusion}}}
@@ -65,10 +62,13 @@
 \newcommand{\Tdecode}{T_{\mathrm{decode}}}
 \newcommand{\Tmiss}{T_{\mathrm{miss}}}
 \newcommand{\Rdecode}{R_{\mathrm{decode}}}
+\newcommand{\Bblock}{B}
+
+\input{generated_numbers}
 
 \begin{document}
 
-\title{Take the Hint: Speculative Prefill Acceleration for Geo-Distributed Hybrid RAG}
+\title{Take the Hint and Keep the Cache: Speculative Prefill and Delta-Aware KV Appending for Geo-Distributed Hybrid RAG}
 
 \author{
   \IEEEauthorblockN{Muhammad Abdullah Ali, Muhammad Abdullah Aamir, Saira Qamar, Shahbaz Hassan, and Adil Majeed\IEEEauthorrefmark{1}}
@@ -79,11 +79,11 @@
 \maketitle
 
 \begin{abstract}
-Deploying disaggregated hybrid Retrieval-Augmented Generation (RAG) across geographic tiers creates an operational bottleneck: while the central GPU idles awaiting remote wide-area-network (WAN) vector search and neural reranking, cold-prefix time-to-first-token (TTFT) stalls in the 2.5--2.8~s range on the three-node tier. We propose SPHP (Speculative Prefill with Hybrid Pipelining), which decouples the query at edge ingress on Node~C: it dispatches an ultra-compact 104-byte early hint to the LLM generation host Node~A while asynchronously initiating dense neural retrieval and fusion on the retrieval host Node~B. SPHP overlaps GPU prompt prefill with WAN transport and dense neural ranking while maintaining a bounded KV-cache reserve, committing only after a set-overlap verification barrier. On our 3-node physical testbed under realistic WAN latencies of 15--80~ms and packet loss up to 2\%, SPHP reduces end-to-end cold TTFT by 16.9\%--26.7\% and up to 34.5\% under peak asymmetric loss, keeps warm inter-tier sensitivity at or below 0.153~ms/ms, and bounds answer drift to lexical rephrasing rather than factual degradation.
+Deploying hybrid Retrieval-Augmented Generation across wide-area tiers stalls the generation GPU until remote dense search and reciprocal-rank fusion finish. Over a three-tier deployment on the 8.84M-passage MS MARCO corpus, cold-prefix time-to-first-token reaches \NumThreeNodeColdBaseMinSec--\NumThreeNodeColdBaseMaxSec~s because \NumQdrantVecSizeGb~GB of unquantized vector storage exceeds host and container memory budgets and incurs cold NVMe storage reads while edge BM25 finishes an order of magnitude earlier. We present SPHP, centered on SPHP-Delta: edge ingress streams a 104-byte nominal sparse hint (\NumQueryBytesMean-byte mean query plus five 8-byte identifiers) to populate automatic prefix caching via a single-token pass during remote dense search and appends only missing fused passages ($\mathcal{H}_{1:K}\Vert\Delta$) behind a verification barrier, alongside commit-or-abort SPHP-Commit for minimum cold latency. Across Suite~I two-node, three-node, public-WAN, and 2\% packet-loss evaluations, early sparse hints cut cold TTFT under binary SPHP-Commit by \NumTwoNodeColdRedMin\%--\NumTwoNodeColdRedMax\% (two nodes), \NumThreeNodeColdMin\%--\NumThreeNodeColdMax\% (three nodes), and \NumStressMeanRed\% mean across a 27-cell loss matrix (\NumStressPeakRed\% peak), but drop Recall@5 from \NumRetRecFiveHybrid\ to \NumSphpDevRecFiveThetaFive\ and double greedy abstentions from \JPartAAbsBasePct\% to \JPartAAbsCommitPct\% overall. SPHP-Delta retains block-aligned prefix KV state, restoring 100\% hybrid recall across \NumRetQueries\ dev.small queries and cutting abstentions back to \JPartAAbsDeltaPct\%. Sweeping depth $K \in \{5,10,15,20\}$ across \JPartBTotalRecs\ calls and disjoint cold/warm execution across \JPartCTotalRecs\ calls verifies a $B{=}\JPartBBlockSize$-token hybrid state-space alignment threshold with \JPartBApcMaeTokens-token MAE and $R^2{=}\JPartBApcRSquared$, cutting $K{=}20$ Stage-4 generation latency from \JPartBBaseGenTtftKTwenty\ to \JPartBDeltaHitGenTtftKTwenty~ms when cold storage stalls hide speculative prefill.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Retrieval-Augmented Generation, Edge--Cloud Systems, Speculative Inference, Geo-Distributed Systems, Placement Optimization.
+Retrieval-Augmented Generation, Edge--Cloud Computing, Speculative Inference, KV-Cache Reuse, Hybrid State-Space Models.
 \end{IEEEkeywords}
 
 % ===========================================================================
@@ -91,253 +91,233 @@ Retrieval-Augmented Generation, Edge--Cloud Systems, Speculative Inference, Geo-
 % ===========================================================================
 \section{Introduction}
 \label{sec:intro}
-Retrieval-Augmented Generation (RAG) grounds large language models (LLMs) in external factual corpora, mitigating hallucinations and expanding parametric knowledge \cite{lewis2020rag,guu2020realm,borgeaud2022retro,gao2024ragsurvey}. Modern production pipelines increasingly adopt \emph{hybrid} architectures combining lexical sparse retrieval via BM25 \cite{robertson1994bm25} for exact keyword matching, dense neural representations via BGE-M3 \cite{chen2024bge} and DPR \cite{karpukhin2020dpr} for semantic generalization, reciprocal-rank fusion (RRF)~\cite{cormack2009rrf}, passage hydration, and autoregressive generation under optimized serving engines such as vLLM \cite{kwon2023vllm}.
 
-Deploying hybrid RAG across geo-distributed edge--cloud fleets exposes a fundamental \emph{placement dilemma}. Constituent pipeline stages exhibit radically divergent computational and memory footprints. Dense embedding computation and LLM generation require specialized GPU accelerators with substantial VRAM, whereas sparse inverted-index traversal is memory-bandwidth- and CPU-bound, and document hydration is an $O(1)$ key-value lookup. Although deep neural network (DNN) layer partitioning \cite{kang2017neurosurgeon,banitalebi2021autosplit,teerapittayanon2017ddnn} and LLM phase disaggregation into prefill and decode phases \cite{patel2024splitwise,zhong2024distserve,janus2025,qin2025mooncake,mei2025helix} have been investigated for monolithic models, the systems principles governing multi-stage hybrid RAG pipelines partitioned across heterogeneous, wide-area topologies remain uncharacterized.
+Retrieval-Augmented Generation grounds large language model outputs in external corpora without parameter updates~\cite{lewis2020rag,guu2020realm,borgeaud2022retro,gao2024ragsurvey,sharma2025ragsurvey}. Production pipelines commonly pair sparse lexical search via BM25~\cite{robertson1994bm25} with dense neural bi-encoders~\cite{karpukhin2020dpr,chen2024bge} through reciprocal-rank fusion~\cite{cormack2009rrf} before passage hydration and autoregressive serving~\cite{kwon2023vllm}.
+
+Disaggregating hybrid RAG across edge, retrieval, and GPU tiers exposes sharp memory and storage I/O asymmetries. The \NumTantivySizeGb~GB Tantivy BM25 index fits within host DRAM, whereas \NumQdrantVecSizeGb~GB of unquantized float32 dense vectors over 8.84M passages exceed our 10~GB WSL2 budget and 24~GB host RAM, forcing cold Repeat~0 queries onto uncached NVMe-backed \texttt{InRamMmap} storage reads. Meanwhile, high-capacity LLM serving requires dedicated GPU accelerators. Serializing prompt prefill behind remote dense search and rank fusion keeps the generation GPU idle across the entire retrieval window.
+
+We present SPHP, shown in Figure~\ref{fig:arch}, centered on recall-preserving SPHP-Delta alongside commit-or-abort SPHP-Commit. Once BM25 finishes at edge ingress, the host forwards a compact sparse identifier hint $\mathcal{H}_{1:K}$ to Node~A, overlapping local SQLite hydration and speculative prompt prefill with remote dense retrieval on Node~B. While SPHP-Commit flushes buffered decode tokens on hits---cutting cold TTFT by \NumTwoNodeColdRedMin\%--\NumTwoNodeColdRedMax\% on two nodes and up to \NumStressPeakRed\% under 2\% link loss---committing sparse-only hints drops dense-only passages $\Delta = \mathcal{F}_{1:K}\setminus\mathcal{H}_{1:K}$, lowering Recall@5 from \NumRetRecFiveHybrid\ to \NumSphpDevRecFiveThetaFive\ and raising abstentions. SPHP-Delta eliminates this fidelity loss by caching a prefix-invariant pass over $\mathcal{H}_{1:K}$ in automatic prefix caching (APC) and appending only $\Delta$ on hits ($\mathcal{H}_{1:K}\Vert\Delta$), while exposing a discrete $B{=}\JPartBBlockSize$-token checkpoint alignment constraint on hybrid State-Space/Attention architectures~\cite{yang2024gateddeltanet,qwen38hf2026}.
+
+Below are our main contributions:
+\begin{itemize}
+    \item We characterize cold NVMe vector storage stalls versus wide-area serialization over an 8.84M-passage corpus~\cite{bajaj2018msmarco} and formulate a unified cost model spanning placements, break-even barriers, and $B$-aligned APC reuse.
+    \item We implement bidirectional WireGuard gRPC coordination across two-node and three-node topologies with indexed SQLite primary-key hydration, monotonic prefix invariance, and per-trial KV isolation nonces.
+    \item Across 7,240 Suite~I WAN, packet-loss, fault-injection, sub-stage I/O, and fidelity calls, we validate the storage/network overlap substrate under binary SPHP-Commit and quantify the latency--recall trade-off motivating prefix KV retention.
+    \item Across all \NumRetQueries\ dev.small queries and 1,700 greedy Suite~II calls, we show that SPHP-Delta restores 100\% hybrid recall, halves abstentions, verifies the $B{=}\JPartBBlockSize$ APC staircase at $R^2{=}\JPartBApcRSquared$, and isolates the cold-versus-warm overlap boundary.
+\end{itemize}
+
+Section~\ref{sec:related} reviews related work. Section~\ref{sec:design} presents the architecture and analytical model. Section~\ref{sec:methodology} documents the testbed. Section~\ref{sec:eval} reports empirical results, Section~\ref{sec:discussion} summarizes deployment rules, and Section~\ref{sec:conclusion} concludes.
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=\textwidth]{figures/fig1_arch.pdf}
-  \caption{SPHP architecture and speculative pipelining across three heterogeneous physical servers. Edge gateway Node~C dispatches an early provisional hint $\mathcal{H}$ ($104$\,B) over WAN Link~C to overlap GPU prompt prefill on generation host Node~A with dense neural retrieval on retrieval host Node~B. Physical servers Node~A and Node~B reside within a datacenter LAN cluster (Link~AB, netem-swept over $0$--$80$\,ms RTT).}
+  \includegraphics[width=0.88\textwidth]{figures/fig1_arch.pdf}
+  \caption{Three-node SPHP-Delta architecture across edge ingress on Node~C, dense retrieval on Node~B, and GPU generation on Node~A, showing narrow 104--144~B identifier boundaries, SQLite hydration, 1-token APC prefill ($B{=}\JPartBBlockSize$), and $\Delta$ appending ($\mathcal{H}\Vert\Delta$).}
   \label{fig:arch}
-  \vspace{-3mm}
 \end{figure*}
 
-Through physical multi-tier testbed measurements over the 8.84M-passage MS~MARCO benchmark \cite{bajaj2018msmarco}, we uncover two governing systems properties:
-\begin{enumerate}
-    \item \textit{Decoupling of WAN Delay from Payload Bulk}: When wide-area boundaries transmit compact document identifiers of $104$--$144$~bytes rather than hydrated text of $\approx$6~KB, time-to-first-token (TTFT) increases by only $\approx$0.95~ms per millisecond of round-trip time (RTT).
-    \item \textit{KV-Cache State Dominates Latency Variance}: In contrast to network delay, KV-cache state dominates TTFT variance. Cold-prefix TTFT reaches $2.8$--$3.2\times$ warm steady-state latency, at $1{,}656$--$1{,}720$~ms cold against $510$--$588$~ms warm, largely driven by transformer prefill and GPU page-table allocation. Serializing dense neural retrieval before GPU prefill leaves generation GPUs idle while awaiting candidate sets.
-\end{enumerate}
-
-To exploit this retrieval-prefill asymmetry, we introduce SPHP (Speculative Prefill with Hybrid Pipelining). Upon completing BM25 search on the edge tier Node~C, SPHP streams an early provisional sparse hint $\mathcal{H}$ of $104$~bytes directly to the generation host Node~A, initiating speculative prefill in GPU VRAM concurrently with in-flight dense neural embedding and fusion on Node~B. When the verified ranking $\mathcal{F}$ of $144$~bytes arrives, Node~A evaluates a formal set-overlap verification barrier $\operatorname{Overlap}(\mathcal{H}, \mathcal{F}) \ge \theta$. On a hit at $h=0.900$, the resident KV-cache commits without stall, cutting cold TTFT by 16.9\%--26.7\% on the physical three-node testbed, and up to 34.5\% under peak asymmetric loss, without factual degradation.
-
-This paper makes four primary contributions:
-\begin{itemize}
-    \item \textit{Empirical Critical-Path Characterization}: We provide the first physical multi-tier characterization of geo-distributed hybrid RAG, quantifying the retrieval-prefill asymmetry and the dominance of KV-cache state over wide-area transit delay.
-    \item \textit{SPHP Protocol}: We design and implement SPHP, an asynchronous speculative pipeline protocol that overlaps GPU prefill with remote neural retrieval across wide-area boundaries.
-    \item \textit{Analytical Placement Cost Model}: We formulate and cross-validate a closed-form cost model with leave-one-tier-out MAPE of 2.15\% cold and 4.13\% warm, demonstrating that speculative split placement remains optimal across the evaluated wide-area regimes.
-    \item \textit{Physical Testbed Evaluation \& Robustness}: Across physical three-node tiering, unshaped public internet routes, a 27-cell asymmetric loss matrix, and automated edge failovers, SPHP maintains consistent acceleration and speculation hit rates between $81.3\%$ and $86.9\%$.
-\end{itemize}
-
-The remainder of this paper reviews related work in hybrid RAG and disaggregated inference (Section~\ref{sec:related}), characterizes the distributed critical path empirically (Section~\ref{sec:characterization}), introduces the SPHP protocol and analytical cost model (Section~\ref{sec:sphp}), evaluates the system on our physical testbed under diverse network conditions (Section~\ref{sec:evaluation}), discusses systems implications (Section~\ref{sec:discussion}), and concludes in Section~\ref{sec:conclusion}.
-
 % ===========================================================================
-%  II. BACKGROUND AND RELATED WORK
+%  II. RELATED WORK
 % ===========================================================================
-\section{Background and Related Work}
+\section{Related Work}
 \label{sec:related}
 
-Retrieval-augmented generation bridges parametric memorization and external dynamic knowledge \cite{lewis2020rag,guu2020realm,borgeaud2022retro,gao2024ragsurvey}. Hybrid retrieval pairs exact keyword precision from inverted indices via BM25 \cite{robertson1994bm25} with semantic dense vector search via DPR \cite{karpukhin2020dpr} and BGE-M3 \cite{chen2024bge} through reciprocal-rank fusion \cite{cormack2009rrf}. Shen \emph{et al.}~\cite{shen2024ragtradeoffs} analyzed systems trade-offs in monolithic RAG serving on single instances, demonstrating that retrieval latency can dominate execution. However, monolithic studies do not consider network cuts, geo-distribution, or disaggregated multi-tier stage placement.
-
-Speculative decoding accelerates autoregressive generation by drafting candidate tokens on a smaller auxiliary model and verifying them in parallel on the target LLM \cite{leviathan2023speculative,chen2023speculative}. In distributed settings, \emph{Speculation at a Distance} \cite{lyu2026speculation} showed that wide-area round-trip times severely undermine token-level speculation due to round-trip latency amplification. SPHP operates on an orthogonal systems dimension: rather than speculating over output tokens across the network, SPHP speculates over the \emph{pipeline schedule} on the generation host. While Speculative RAG \cite{speculativerag2025} and Omnia \cite{omnia2025} explore speculative drafting across document subsets without pipeline reconciliation, SPHP leverages an early provisional sparse hint to overlap prefill with dense retrieval, using set overlap as a formal verification barrier.
-
-Partitioning neural network execution between edge and cloud has been studied through DNN layer partitioning in Neurosurgeon \cite{kang2017neurosurgeon}, Auto-Split \cite{banitalebi2021autosplit}, and DDNN \cite{teerapittayanon2017ddnn}, and through LLM phase disaggregation in Splitwise \cite{patel2024splitwise}, DistServe \cite{zhong2024distserve}, Janus \cite{janus2025}, Mooncake \cite{qin2025mooncake}, and Helix \cite{mei2025helix}. These systems separate prefill and decode instances over datacenter interconnects. In contrast, our work addresses multi-stage hybrid RAG pipelines whose constituent stages, spanning sparse traversal, dense neural encoding, rank fusion, document hydration, and autoregressive decoding, possess radically divergent compute, memory, and storage footprints across wide-area network boundaries.
+Token-level speculative decoding~\cite{leviathan2023speculative,chen2023speculative} verifies short draft tokens per decode step; extending it across edge--cloud WANs, Lyu \emph{et al.}~\cite{lyu2026speculation} showed RTTs dominate verification unless communication fits tightly within slack. Disaggregated serving systems including DistServe~\cite{zhong2024distserve}, Splitwise~\cite{patel2024splitwise}, Mooncake~\cite{qin2025mooncake}, Helix~\cite{mei2025helix}, CacheGen~\cite{liu2024cachegen}, EdgeFlow~\cite{zhang2026edgeflow}, and Mosaic~\cite{eccles2026mosaic} transfer activations or compressed/pruned KV tensors across cluster or edge--cloud links, whereas SPHP crosses WAN links with stateless 104--144~B identifiers paired with indexed local SQLite hydration. In single clusters, Speculative RAG~\cite{speculativerag2025}, PipeRAG~\cite{jiang2024piperag}, RAGCache~\cite{jin2024ragcache}, Omnia~\cite{omnia2026}, TurboRAG~\cite{lu2024turborag}, and CacheBlend~\cite{yao2025cacheblend} parallelize specialist drafting, pipeline chunks, or precompute/recompute cross-attention across non-prefix document KV chunks. SPHP-Delta avoids custom attention recomputation via monotonic prefix invariance using standard PagedAttention~\cite{kwon2023vllm} APC and characterizes how aligned recurrent state blocks ($B{=}816$) gate prefix reuse in hybrid Gated-DeltaNet and Attention models~\cite{yang2024gateddeltanet}.
 
 % ===========================================================================
-%  III. EMPIRICAL CHARACTERIZATION OF DISAGGREGATED RAG
+%  III. ARCHITECTURE AND ANALYTICAL MODEL
 % ===========================================================================
-\section{Empirical Characterization of Disaggregated RAG}
-\label{sec:characterization}
+\section{Architecture and Analytical Cost Model}
+\label{sec:design}
 
-\subsection{Physical Testbed Architecture}
-Our physical testbed couples three heterogeneous machines across wide-area networks over WireGuard tunnels \cite{donenfeld2017wireguard}; Figure~\ref{fig:arch} summarizes the deployment:
-\begin{itemize}
-    \item \textit{Node~C (Edge Ingress)}: Hosted on a 12th-generation Intel Core laptop with 16\,GB RAM, situated at a remote edge site behind a wide-area link, Link~C, at $15$\,ms RTT. Node~C terminates client HTTP connections, parses queries, executes Tantivy BM25 sparse lexical search over the 8.84M-passage MS~MARCO index \cite{bajaj2018msmarco}, and streams response tokens back to users via Server-Sent Events (SSE).
-    \item \textit{Node~B (Neural Retrieval)}: Hosted on an Intel Core i7-10750H laptop equipped with an NVIDIA GTX~1660~Ti GPU with 6\,GB of VRAM and 24\,GB of RAM. Node~B computes 1024-dimensional BGE-M3 dense embeddings \cite{chen2024bge}, queries an HNSW vector index in Qdrant, and executes reciprocal-rank fusion \cite{cormack2009rrf} at $k=60$.
-    \item \textit{Node~A (LLM Generation)}: Powered by an AMD Ryzen 7 7700 processor and an NVIDIA GeForce RTX~3090 GPU with 24\,GB of VRAM. Node~A serves the Qwen3.8-27B generator \cite{qwen38hf2026} under vLLM \cite{kwon2023vllm} with AutoRound W4A16 quantization \cite{autoround2024}. Node~A maintains an indexed SQLite passage store for $O(1)$ hydration, evaluates candidate overlap at the verification barrier, and executes prefill and decoding.
-\end{itemize}
-Nodes~A and~B are physically co-located in the same room on a local Gigabit LAN ($<1$\,ms physical RTT). To evaluate disaggregated topologies, Link~B is shaped via Linux \texttt{netem} \cite{netem2024} across four delay tiers at 100\,Mbps, namely 0\,ms LAN control, 15\,ms metro, 40\,ms regional, and 80\,ms transcontinental, verified before and after each run against a $\pm 30\%$ ping gate and $\pm 0.05$\,pp loss gate. The wide-area boundary transmits only compact records: a 104-byte provisional hint of top-5 identifiers, a 144-byte verified ranking of top-10 identifiers, or 6{,}064-byte hydrated text, with Node~A's SQLite store providing $O(1)$ passage lookup so that no full-document payload ever traverses the WAN on the SPHP path.
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.86\textwidth]{figures/fig_j_delta_timeline.pdf}
+  \caption{Suite~II(c) $K{=}20$ cold-prefix timelines for (a)~serialized P2 Baseline (\JPartCColdTtftBase~ms), (b)~SPHP-Commit hit (\JPartCColdHitTtftCommit~ms) dropping $\Delta$, and (c)~SPHP-Delta hit (\JPartCColdHitTtftDelta~ms) overlapping \JPartCColdSpecPrefillDelta~ms APC prefill with \JPartCColdDenseDelta~ms cold dense search before $B{=}816$-aligned append of $\Delta = \mathcal{F}_{1:20}\setminus\mathcal{H}_{1:20}$.}
+  \label{fig:delta_timeline}
+\end{figure*}
+
+\subsection{WAN Placements, SPHP-Commit, and Break-Even Condition}
+For round-trip delay $\mathrm{RTT}$ in milliseconds, bandwidth $\mathrm{BW}$ in megabits per second, and payload $p$ bytes, one-way WAN delay is $\Twan(p) = \mathrm{RTT}/2 + 8p/(10^3\mathrm{BW})$. While observed queries average \NumQueryBytesMean~B, the analytical transport budget pairs a 64~B query envelope with 8~B IDs or 1,200~B passages to give $p_{\mathrm{hint}} = 104$~B, $p_{\mathrm{id}} = 144$~B, and $p_{\mathrm{text}} = 6{,}064$~B under retrieval-side hydration P3. Letting $T_{\mathrm{ret}} = \max(\Tsparse, \Tdense)$, non-speculative identifier handoff P2 and text handoff P3 satisfy:
+\begin{align}
+\Tttft^{(2)} &= T_{\mathrm{ret}} + \Tfusion + \Thydrate + \Tprefill(L_F) \nonumber\\
+&\quad + \Twan(p_{\mathrm{id}}), \label{eq:p2}\\
+\Tttft^{(3)} &= \Tttft^{(2)} - \Twan(p_{\mathrm{id}}) + \Twan(p_{\mathrm{text}}), \label{eq:p3}
+\end{align}
+and client decode throughput across $N$ tokens is $\Rdecode = (N-1)/[10^{-3}(t_{\mathrm{end}}-t_{\mathrm{first}})]$. Under that analytical relation, P3 degrades steeply below 10~Mbps while 144~B P2 and SPHP transfers add $<0.12$~ms above propagation delay.
+
+Under SPHP in Figure~\ref{fig:delta_timeline}, sparse search finishes at $\Tsparse$ and streams Message~1 ($\mathcal{H}_{1:K}$) to Node~A over bidirectional WireGuard gRPC while Node~B completes dense retrieval and RRF, delivering Message~2 ($\mathcal{F}_{1:K}$) at $t_f$. Node~A evaluates normalized set overlap $\mathrm{ov} = |\mathcal{H}_{1:K} \cap \mathcal{F}_{1:K}| / K$ against threshold $\theta \in [0,1]$, defaulting to $\theta{=}0.5$, optionally paired with rank-1 or top-2 guards. In SPHP-Commit, hit TTFT with probability $h$ equals $\max(t_f, t_p) - C_s$ while misses abort speculative decode after overlap $\Tmiss$:
+\begin{equation}
+\Tttft^{(2,\mathrm{Commit})} = h\bigl(\max(t_f,t_p) - C_s\bigr) + (1-h)\bigl(\Tttft^{(2)} + \Tmiss\bigr).
+\label{eq:commit}
+\end{equation}
+SPHP-Commit lowers expected TTFT whenever $h > h_{\mathrm{be}} = \Delta_{\mathrm{miss}}/(\Delta_{\mathrm{hit}} + \Delta_{\mathrm{miss}})$.
+
+\subsection{Block-Aligned SPHP-Delta Appending and Prefix Invariance}
+To prevent passage loss without discarding speculative GPU work, SPHP-Delta issues an async single-token prefill over $\mathcal{H}_{1:K}$ during dense search. On hits with $\mathrm{ov} \ge \theta$, Node~A builds $\Delta = [d \in \mathcal{F}_{1:K} : d \notin \mathcal{H}_{1:K}]$ and hydrates $\mathcal{H}_{1:K} \Vert \Delta$ from its 3.3~GB local SQLite store. Monotonic passage numbering guarantees zero BPE divergences up to the 9-token assistant suffix ($L_{\mathrm{spec}} = L_s + L_{\mathrm{hdr}}$, $L_{\mathrm{hdr}}{=}9$), while per-trial session nonces isolate APC state between arms. Under paged APC with block size $\Bblock$, e.g., $\Bblock_{\mathrm{Attn}}{=}16$ on pure Transformers versus $\Bblock_{\mathrm{SSM}}{=}816$ under aligned Mamba checkpoints in Qwen3.8-27B, APC retains complete aligned blocks:
+\begin{equation}
+\begin{gathered}
+L_{\mathrm{cached}}(L_s, \Bblock) = \Bblock\left\lfloor L_s / \Bblock \right\rfloor,\\
+L_{\mathrm{recompute}} = (L_s \bmod \Bblock) + L_\Delta + L_{\mathrm{hdr}}.
+\end{gathered}
+\label{eq:delta_apc}
+\end{equation}
+On hits, SPHP-Delta waits for speculative commit $t_{\mathrm{spec}}$ and prefills $L_{\mathrm{recompute}}$:
+\begin{equation}
+T_{\mathrm{hit}}^{(\mathrm{Delta})} = \max(t_f, t_{\mathrm{spec}}) + \Thydrate(\Delta) + \Tprefill(L_{\mathrm{recompute}}).
+\label{eq:delta_ttft}
+\end{equation}
+Equation~\eqref{eq:delta_ttft} shows that SPHP-Delta hides speculative prefill strictly when cold dense traversal satisfies $\Tdense \gtrsim \Tprefill(L_s)$ and lowers Stage-4 prefill once $L_s \ge B$, while $\theta{=}0.5$ caps extra passages at $m \le \lfloor(1-\theta)K\rfloor$ to avoid $2K$ distractor dilution.
+
+% ===========================================================================
+%  IV. EXPERIMENTAL METHODOLOGY
+% ===========================================================================
+\section{Experimental Methodology}
+\label{sec:methodology}
+
+Our testbed links three physical hosts over encrypted WireGuard interfaces. Node~A serves GPU generation on a desktop with a Ryzen~7~7700 CPU, 32~GB DDR5 RAM, and an RTX~3090 24~GB GPU running WSL2 Ubuntu, vLLM, AutoRound W4A16~\cite{autoround2024} Qwen3.8-27B~\cite{qwen38hf2026}, and the 3.3~GB local SQLite passage store. Node~B runs Windows~11 on an i7-10750H laptop with 24~GB host RAM and a GTX~1660~Ti 6~GB GPU hosting FP16 BAAI/bge-m3~\cite{chen2024bge} and \NumTantivySizeGb~GB Tantivy BM25 natively alongside \NumQdrantVecSizeGb~GB of unquantized float32 vectors in Qdrant v1.19 \texttt{InRamMmap} HNSW segments inside WSL2-backed Docker on NVMe storage. For isolated sub-stage I/O runs and all Suite~II runs, WSL2 was capped via \texttt{.wslconfig} at \texttt{memory=10GB} with \texttt{swap=8GB}. Node~C hosts edge ingress and BM25 on a separate Windows laptop equipped with an Intel Core i5-1235U CPU and 16~GB DDR4 RAM. Wide-area delay tiers of $\{0,15,40,80\}$~ms and packet-loss tiers of $\{0.5,1.0,2.0\}\%$ in Suite~I use \texttt{tc-netem}~\cite{netem2024} over 100~Mbps links, whereas Suite~II runs over the unshaped physical WireGuard tunnel.
+
+All evaluations use the full 8.84M-passage MS~MARCO corpus~\cite{bajaj2018msmarco} and \NumRetQueries\ dev.small queries via deterministic \texttt{seed=42} sampling. Suite~I runs eager vLLM at $T{=}0.2$ and depth $K{=}5$, totaling 7,240 measured calls across \NumTwoNodeTotalRecs\ two-node control runs, 1,440 three-node tiers at $C{=}15$~ms and $B \in \{15,40,80\}$~ms, 200 public internet runs, 1,410 loss-matrix runs, 180 isolated sub-stage I/O runs, 730 fault-injection runs, and 400 paired fidelity calls. Suite~II runs vLLM V1 with MTP-3 and APC at $B{=}816$, greedy $T{=}0.0$, and pool $2K$, comprising Suite~IIa for 4-arm paired fidelity over $N{=}\JPartAQueries$ queries at $K{=}5$ totaling 800 calls, Suite~IIb sweeping $K \in \{5,10,15,20\}$ across \JPartBTotalRecs\ calls, and Suite~IIc evaluating disjoint cold and warm queries at $K{=}20$ across 30 queries per arm and 2 repeats totaling \JPartCTotalRecs\ calls. Statistical significance uses 2,000-resample bootstrap 95\% CIs, Holm-corrected permutation and Wilcoxon tests, and exact McNemar tests.
+
+% ===========================================================================
+%  V. EVALUATION
+% ===========================================================================
+\section{Experimental Results}
+\label{sec:eval}
 
 \begin{table}[t]
 \centering
-\caption{Placement topology taxonomy (P0--P3). Pipeline stages partitioned across remote edge ingress (Node~C), retrieval host (Node~B), and generation host (Node~A).}
-\label{tab:topologies}
-\setlength{\tabcolsep}{1.5pt}
-\fontsize{6.0pt}{7.2pt}\selectfont
-\begin{tabularx}{\columnwidth}{@{}l l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
-\toprule
-Topol. & Paradigm & Edge (Node~C) & Retrieval (Node~B) & Generation (Node~A) \\
-\midrule
-P0 & Colocated & Ingress & --- & All stages \\
-P1 & Cloud Baseline & Ingress proxy & --- & Sparse, Dense, Fusion, Hydrate, Gen \\
-P2 & 3-Node Split & Ingress, Sparse & Dense, Fusion & Hydrate, Prefill, Decode \\
-P2-SPHP & Spec.~3-Node & Ingress, Sparse, Hint & Dense, Fusion & Hydrate, Spec.~Prefill, Decode \\
-P2-Consol & 2-Node Control & Ingress & Sparse, Dense, Fusion & Hydrate, Prefill, Decode \\
-P3 & Edge Hydrate & Ingress, Sparse & Dense, Fusion, Hydrate & Prefill, Decode \\
-\bottomrule
-\end{tabularx}
-\vspace{-2mm}
-\end{table}
-
-We define candidate placement topologies based on where wide-area boundaries bisect the pipeline, as tabulated in Table~\ref{tab:topologies}. P0 colocates all stages on the generation host, whereas P1 routes ingress through Node~C but executes all retrieval and generation on Node~A. In the primary physical three-node topology (P2), lightweight sparse search executes on Node~C, while memory-intensive dense retrieval executes on Node~B. To minimize WAN bandwidth, only top-$k$ document identifiers of $104$--$144$~bytes cross the network to Node~A for hydration and generation. The speculative protocol P2-SPHP enables Node~C to dispatch an early provisional sparse hint of $104$~bytes carrying top-5 identifiers directly to Node~A over Link~C, initiating masked prefill in GPU VRAM concurrently with neural retrieval on Node~B. When Node~C and Node~B are co-located at the same site, the topology collapses to the consolidated two-node control baseline P2-Consol, which we use to isolate internal stage mechanics and parameterize our analytical cost model. Finally, P3 evaluates shifting document hydration to the edge, transmitting hydrated raw text of $\approx$6\,KB across the WAN.
-
-\subsection{Critical-Path Latency Breakdown}
-\begin{table}[t]
-\centering
-\caption{Baseline per-stage latency and TTFT on the two-node consolidated control by network regime and cache state, with 120 queries per cell over 3 repeats. TPS is median autoregressive decode throughput.}
+\caption{Two-node P2-Consol stage latency and TTFT across Link~B RTT and cache state ($N=\NumTwoNodeQueriesPerArm$ queries/arm $\times$ 3 repeats, \NumTwoNodeTotalRecs\ runs).}
 \label{tab:latency}
-\setlength{\tabcolsep}{1.2pt}
+\setlength{\tabcolsep}{1.5pt}
 \renewcommand{\arraystretch}{0.92}
-\fontsize{5.8pt}{6.8pt}\selectfont
+\fontsize{6.2pt}{7.0pt}\selectfont
 \begin{tabular}{@{}ll rrrrrrr@{}}
 \toprule
 & & Sprs & Dnse & \multicolumn{3}{c}{TTFT (ms)} & Total & TPS\\
 \cmidrule(lr){5-7}
 RTT & State & (ms) & (ms) & mean & p50 & p95 & (ms) & (tok/s)\\
 \midrule
-0 ms  & cold & 575.5 & 1104.4 & 1656.8 & 1637.2 & 2183.6 & 2396.7 & 35.2\\
-0 ms  & warm &  68.4 &  111.1 &  510.0 &  470.6 &  782.9 & 1592.6 & 35.2\\
-15 ms & cold & 596.1 & 1103.6 & 1663.8 & 1656.0 & 2002.3 & 2443.4 & 35.4\\
-15 ms & warm &  78.3 &  112.6 &  531.7 &  500.3 &  785.0 & 1701.1 & 35.3\\
-40 ms & cold & 640.3 & 1129.7 & 1720.0 & 1697.1 & 2258.4 & 2590.5 & 35.4\\
-40 ms & warm &  88.8 &  118.2 &  560.9 &  538.7 &  833.1 & 1826.6 & 35.3\\
-80 ms & cold & 600.7 & 1029.0 & 1640.5 & 1633.3 & 2082.8 & 2224.8 & 35.4\\
-80 ms & warm &  81.3 &  113.9 &  587.6 &  554.9 &  832.3 & 1445.3 & 35.5\\
+\TabTwoBaselineRows
 \bottomrule
 \end{tabular}
-\vspace{-2mm}
 \end{table}
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/fig5_ttft_vs_rtt.pdf}
-\caption{Measured TTFT vs.\ WAN RTT across network regimes with bootstrap 95\% confidence intervals. (a)~Cold-prefix state (repeat 0), showing consistent 16.9\%--26.7\% latency reductions from overlapped prefill. (b)~Warm steady-state (repeats 1+), showing near-zero sensitivity to Link~B delay ($\le 0.153$\,ms/ms slope) due to compact identifier payloads.}
-\label{fig:ttft}
-\vspace{-2mm}
-\end{figure}
+\subsection{Storage Behavior and Two-Node Baseline Control}
+Table~\ref{tab:latency} summarizes \NumTwoNodeTotalRecs\ two-node control runs. Cold TTFT at \NumTwoNodeColdTtftMin--\NumTwoNodeColdTtftMax~ms exceeds warm TTFT at \NumTwoNodeWarmTtftMin--\NumTwoNodeWarmTtftMax~ms by \NumTwoNodeColdWarmRatioMin--\NumTwoNodeColdWarmRatioMax$\times$. Warm baseline TTFT grows linearly by \NumTwoNodeWarmSpanMs~ms over 0--80~ms RTT at a \NumTwoNodeWarmSlope~ms/ms slope while $\Rdecode$ stays invariant at \NumTwoNodeTpsMin--\NumTwoNodeTpsMax~tok/s. Isolated sub-stage profiling under the \texttt{memory=10GB} WSL2 \texttt{.wslconfig} cap maintains steady 78.0\% host RAM occupancy and confirms GTX~1660~Ti BGE-M3 encoding stays flat at \NumCleanColdEncode~ms cold versus \NumCleanWarmEncode~ms warm, whereas cold Qdrant HNSW traversal takes \NumCleanColdQdrant~ms across \texttt{InRamMmap} segments, or \NumCleanColdQdrantSharePct\% of cold dense search, before dropping \NumCleanQdrantRatio$\times$ to \NumCleanWarmQdrant~ms warm once OS page-cached (kernel \texttt{pgmajfault} counters not separately logged) and opening a \NumCleanColdHeadstart~ms head-start over cached BM25 at \NumCleanColdSparse~ms.
 
-Table~\ref{tab:latency} details per-stage latencies across cache states and network tiers. In the warm steady-state, sparse lexical search completes in 68--89~ms, whereas dense neural search requires 111--118~ms, exhibiting a consistent $1.3$--$1.6\times$ asymmetry. In the cold-prefix state, sparse search requires 576--640~ms, dominated by OS page faults across the 8.84M inverted index, while dense encoding and index traversal require 1{,}029--1{,}130~ms, an $\approx$1.8$\times$ ratio. Crucially, the parallel retrieval barrier $\max(\Tsparse, \Tdense)$ consumes only 111--118~ms of the warm TTFT budget of $510$--$588$~ms. The \emph{prefill residual}, encompassing passage hydration, tokenization, transformer context prefill, and engine queueing, demands 392--464~ms in the warm state. Consequently, optimizing network transit cannot yield substantial savings; latency acceleration must target overlapping the prefill residual.
-
-The latency disparity between cache states in Table~\ref{tab:latency} overshadows network variations. Cold TTFT ($1{,}656.8$--$1{,}720.0$~ms) is $2.8$--$3.2\times$ warm TTFT ($510.0$--$587.6$~ms) across all evaluated tiers. Across the full 0 to 80~ms RTT sweep, warm TTFT increases by only 77.6~ms at a slope of $\approx$0.95~ms/ms, precisely reflecting a single WAN crossing for identifier payloads, while cold TTFT remains statistically flat across network tiers, as shown in Figure~\ref{fig:ttft}.
-
-Autoregressive decode throughput ($\Rdecode$) is calculated as:
-\begin{equation}
-    \Rdecode = \frac{N - 1}{T_{\mathrm{decode}}} = \frac{N - 1}{10^{-3}\,(t_{\mathrm{end}} - t_{\mathrm{first\_token}})},
-    \label{eq:rdecode}
-\end{equation}
-where $N$ is emitted tokens and timestamps are in milliseconds, $t_{\mathrm{first\_token}}$ is client arrival of the initial streaming token, marking TTFT completion, and $t_{\mathrm{end}}$ is stream termination. Equation~\eqref{eq:rdecode} strictly isolates memory-bandwidth-bound autoregressive decoding from prompt prefill. As shown in Table~\ref{tab:latency}, $\Rdecode$ remains constant at $35.2$--$35.5$~tok/s across all network regimes, confirming that wide-area transit bottlenecks only the delivery of the initial token; once token emission commences, delivery proceeds at line rate without streaming stalls.
-
-% ===========================================================================
-%  IV. THE SPHP PROTOCOL & COST MODEL
-% ===========================================================================
-\section{The SPHP Protocol and Cost Model}
-\label{sec:sphp}
+Two-node SPHP-Commit at $\theta{=}0.5$ reaches $h = \NumTwoNodeHitRate$, cutting cold TTFT by \NumTwoNodeColdRedRttZero\%, \NumTwoNodeColdRedRttFifteen\%, \NumTwoNodeColdRedRttForty\%, and \NumTwoNodeColdRedRttEighty\% across $\{0,15,40,80\}$~ms RTT ($p_{\mathrm{adj}} \le \NumTwoNodeColdMaxAdjP$). Cold hits save \NumColdBranchHitSave~ms while misses add just \NumColdBranchMissOver~ms net overhead, establishing break-even $h_{\mathrm{be}} = \NumColdBreakEvenHitPct\%$. Leave-one-tier-out validation of Equations~\eqref{eq:p2}--\eqref{eq:commit} yields regime MAPEs of \NumLotoPtwoCold\% cold and \NumLotoPtwoWarm\% warm for P2, and \NumLotoSphpCold\% cold and \NumLotoSphpWarm\% warm for P2-SPHP, outperforming P3 across $[0,200]$~ms RTT and $[10,1000]$~Mbps BW by \NumSweepWarmAdvMin\%--\NumSweepWarmAdvMax\% warm and \NumSweepColdAdvMin\%--\NumSweepColdAdvMax\% cold.
 
 \begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/fig3_sphp_timeline.pdf}
-\caption{Space-time execution swimlanes for baseline P2 and P2-SPHP in the warm steady-state, with Link~B at $40$\,ms RTT and Link~C at $15$\,ms RTT over $100$\,Mbps. SPHP streams the provisional hint over Link~C upon completing sparse traversal and overlaps masked transformer prefill on Node~A with in-flight dense retrieval on Node~B, cutting hit-path warm TTFT from $559.6$ to $510.3$\,ms.}
-\label{fig:sphp}
-\vspace{-2mm}
+  \centering
+  \includegraphics[width=0.88\textwidth]{figures/fig9_three_node_eval.pdf}
+  \caption{Three-node and packet-loss evaluation: (a)~cold TTFT with 95\% bootstrap CIs across shaped Link~B/Link~C tiers and unshaped public internet routes, and (b)~cold TTFT reduction across the 27-cell Link~B/Link~C packet-loss matrix.}
+  \label{fig:eval_stress}
 \end{figure*}
-
-
-
-\subsection{Protocol Mechanics}
-SPHP pipelines retrieval and generation across the three-tier hierarchy, as Figure~\ref{fig:sphp} illustrates. Rather than serializing dense retrieval and fusion prior to execution on Node~A, SPHP exploits the temporal head start of edge sparse traversal through an asynchronous protocol. Upon completing BM25 search at time $\Tsparse$, Node~C immediately streams a provisional hint $\mathcal{H}$ of $104$~bytes, carrying the top-5 sparse passage identifiers, over Link~C to Node~A, while BGE-M3 dense encoding and HNSW search proceed concurrently on Node~B over the full query payload forwarded at ingress.
-
-While dense retrieval is in flight on Node~B, Node~A hydrates provisional passages from its local SQLite store and initiates speculative masked prefill $\hat{P}$ in VRAM. Candidate tokens generated during this window remain buffered internally and are strictly masked from the client SSE stream. Across evaluated regimes, SPHP reduces cold TTFT by 23.7\%--27.6\%, with per-regime reductions of 24.1\%, 27.6\%, 23.7\%, and 25.5\% at 0, 15, 40, and 80~ms RTT. All four one-sided permutation tests clear the Holm-FWER significance threshold, with $p \le 0.0008$ and Cohen's $d$ from $-1.29$ to $-1.57$; in absolute terms at 0~ms RTT, mean cold TTFT drops from $1{,}656.8$~ms to $1{,}258.4$~ms, a $398.4$~ms reduction.
-
-When the verified ranking $\mathcal{F}$ of $144$~bytes, carrying the top-10 identifiers, arrives from Node~B at time $t_f = \Tdense + \Tfusion + \Twan$, Node~A compares the provisional hint against the top-$k_h$ fused prefix $\mathcal{F}_{1:k_h}$ with $k_h = 5$:
-\begin{equation}
-    \operatorname{Overlap}(\mathcal{H}, \mathcal{F}) = \frac{|\mathcal{H} \cap \mathcal{F}_{1:k_h}|}{|\mathcal{H}|}.
-\end{equation}
-If $\text{Overlap}(\mathcal{H}, \mathcal{F}) \ge \theta$ with $\theta = 0.5$, speculation hits: $\hat{P}$ is committed, the provisional KV-cache is preserved, and autoregressive decoding commences without stall. On a speculation miss, $\hat{P}$ is discarded, paying an abort penalty $\Tmiss$ of $124.5$~ms warm and $1{,}076.6$~ms cold, and full prefill executes over the verified ranking $\mathcal{F}$. Dense retrieval thus serves as an \emph{asynchronous semantic guardrail}: on queries where lexical matching diverges from semantic relevance, the candidate sets disagree, triggering an automatic abort and preserving full hybrid recall guarantees. Across the benchmark, the empirical speculation hit rate reaches $h = 0.900$ with a 95\% CI of $[0.883, 0.914]$ and a mean candidate set overlap of 0.636.
-
-Because committed hit-path responses are generated from provisional sparse context, we evaluate answer drift across 200 seeded dev queries against baseline P2. Re-generating responses from identical fused contexts under baseline P2 establishes an empirical upper bound of token-F1 $= 0.586$ and Exact Match 0.121 due to decode sampling stochasticity. Hit-path SPHP responses achieve a token-F1 agreement of 0.422 and Exact Match 0.042 against baseline. Qualitative inspection confirms that divergence stems from minor lexical rephrasings rather than factual degradation.
-
-\subsection{Analytical Cost Model}
-We formulate an analytical cost model predicting TTFT as a function of payload size $p$, round-trip time $\mathrm{rtt}$, and link bandwidth $\mathrm{bw}$ in Mbps:
-\begin{equation}
-\Twan(p, \mathrm{rtt}, \mathrm{bw}) = \frac{\mathrm{rtt}}{2} + \frac{8\,p}{\mathrm{bw} \times 10^6} \times 10^3\ \text{ms}.
-\end{equation}
-Payload sizes are $p_{\mathrm{id}} = 144$~B for the top-10 ranking, $p_{\mathrm{hint}} = 104$~B for the top-5 hint, and $p_{\mathrm{text}} = 6{,}064$~B for hydrated text. Letting $T_{\mathrm{ret}} = \max(\Tsparse, \Tdense)$, the expected TTFT equations for non-speculative baselines are:
-\begin{align}
-\Tttft^{(0)} &= T_{\mathrm{ret}} + \Tfusion + \Thydrate + \Tprefill, \label{eq:p0}\\
-\Tttft^{(2)} &= \Tttft^{(0)} + \Twan(p_{\mathrm{id}}), \label{eq:p2}\\
-\Tttft^{(3)} &= \Tttft^{(0)} + \Twan(p_{\mathrm{text}}), \label{eq:p3}
-\end{align}
-while the speculative SPHP placement cost is modeled as:
-\begin{equation}
-\begin{split}
-\Tttft^{(2,\mathrm{SPHP})} &= h \bigl(\max(t_f, t_p) - C_{\mathrm{c}}\bigr) \\
-&\quad + (1-h)(\Tttft^{(2)} + \Tmiss),
-\end{split}
-\label{eq:sphp_cost}
-\end{equation}
-where $t_s = \Tsparse + \Twan(p_{\mathrm{hint}}) + \Thydrate$, $t_p = t_s + \Tprefill$, and $t_f = \Tdense + \Tfusion + \Twan(p_{\mathrm{id}})$. The term $C_{\mathrm{c}}$, worth $64$~ms cold and $0$ warm, represents the \emph{overlapped memory allocation credit}: on cold engines, launching provisional prefill absorbs GPU page-table allocation and CUDA graph instantiation during the retrieval head-start window $\Delta t = \Tdense - \Tsparse \approx 489$~ms that baseline P2 serializes on the critical path.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.82\columnwidth]{figures/fig8_cost_model_parity.pdf}
-\caption{Analytical cost model parity against empirical testbed measurements across cold and warm cache configurations, with $\pm 10\%$ error bounds and leave-one-tier-out MAPE of 2.1\% cold and 4.1\% warm.}
-\label{fig:cost_parity}
-\end{figure}
-
-Stage latency parameters are empirically fitted from baseline medians across query executions: under warm steady-state, $\Tsparse = 79.2$~ms, $\Tdense = 114.0$~ms, and $\Tprefill = 423.6$~ms; under cold initialization, $\Tsparse = 603.2$~ms, $\Tdense = 1{,}091.7$~ms, and $\Tprefill = 568.1$~ms. Decode throughput is $\Rdecode = 35.3$~tok/s. Figure~\ref{fig:cost_parity} reports the analytical model's parity against empirical measurements in both cache states. Leave-one-tier-out cross-validation across the four evaluated network tiers of $0$, $15$, $40$, and $80$~ms RTT yields held-out mean absolute percentage errors of 2.15\% cold and 4.13\% warm for P2, and 6.42\% cold and 4.37\% warm for SPHP. Sweeping the validated cost model across the operating domain of RTT $\in [0, 200]$~ms and bandwidth $\in [10, 1000]$~Mbps shows that speculative split placement remains uniformly optimal across all 35 evaluated cells; the warm-state advantage of 2.8\%--3.4\% and the cold-prefix advantage of 23.2\% remain invariant across network RTT because identifier payloads serialize in under 0.1~ms.
-
-% ===========================================================================
-%  V. TESTBED EVALUATION & SENSITIVITY ANALYSIS
-% ===========================================================================
-\section{Testbed Evaluation and Sensitivity Analysis}
-\label{sec:evaluation}
 
 \begin{table}[t]
 \centering
-\caption{Empirical robustness and multi-topology performance across physical three-node tiering (CM-2), unshaped public WAN (CM-4), multi-leg packet loss sweeps, and 27-cell stress matrix (CM-5).}
+\caption{Three-node tiering, public WAN, and packet-loss cold-stratum evaluation summary.}
 \label{tab:generalization}
-\setlength{\tabcolsep}{1.5pt}
+\setlength{\tabcolsep}{2.1pt}
 \renewcommand{\arraystretch}{0.92}
-\fontsize{5.8pt}{6.8pt}\selectfont
-\begin{tabular}{@{}lll rrrr c@{}}
+\fontsize{6.2pt}{7.0pt}\selectfont
+\begin{tabular}{@{}ll rrrrr@{}}
 \toprule
-Study & Nodes & Regime & P2 (ms) & SPHP (ms) & $\Delta$ & $h$ & Loss\\
+Nodes & Regime & P2 (ms) & SPHP (ms) & $\Delta$ & $h$ & Loss\\
 \midrule
-\multicolumn{8}{@{}l}{\emph{(a) Physical Three-Node Tiering (CM-2; $N=240$ queries/arm)}}\\
-CM-2 & 3-Node & $B{=}15, C{=}15$ & 2495 & 2073 & $-16.9\%$ & 83.8\% & 0\%\\
-CM-2 & 3-Node & $B{=}40, C{=}15$ & 2784 & 2039 & $-26.7\%$ & 81.3\% & 0\%\\
-CM-2 & 3-Node & $B{=}80, C{=}15$ & 2522 & 2043 & $-19.0\%$ & 86.3\% & 0\%\\
+\multicolumn{7}{@{}l}{\emph{(a) Physical Three-Node Matrix (cold stratum, 0\% loss)}}\\
+\TabThreeNodeRows
 \midrule
-\multicolumn{8}{@{}l}{\emph{(b) Live Unshaped Public Internet Validation (CM-4; $N=50$ queries/arm)}}\\
-CM-4 & 2-Node & Public Route & 1731 & 1309 & $-24.4\%$ & 82.0\% & live\\
-CM-4 & 3-Node & Public Route & 2624 & 1997 & $-23.9\%$ & 84.0\% & live\\
+\multicolumn{7}{@{}l}{\emph{(b) Unshaped Public Internet Validation (cold stratum)}}\\
+\TabPubWanRows
 \midrule
-\multicolumn{8}{@{}l}{\emph{(c) Link Packet Loss Sweeps \& 27-Cell Stress Matrix (CM-5)}}\\
-Sweep & 2-Node & RTT 0 ms, 1\% loss & 2649 & 1817 & $-31.4\%$ & 84.0\% & 1.0\%\\
-Sweep & 2-Node & RTT 40 ms, 2\% loss& 2691 & 1814 & $-32.6\%$ & 88.0\% & 2.0\%\\
-CM-5 & 3-Node & 27-Cell Mean       & 2688 & 2023 & $-24.7\%$ & 86.9\% & 0.5--2\%\\
-CM-5 & Peak   & $B{=}80$, loss B\&C& 2812 & 1841 & $-34.5\%$ & 100\%  & 2.0\%\\
+\multicolumn{7}{@{}l}{\emph{(c) Packet-Loss Sweeps \& 27-Cell Three-Node Stress Matrix (cold)}}\\
+\TabStressRows
 \bottomrule
 \end{tabular}
-\vspace{-2mm}
 \end{table}
 
-\subsection{Multi-Tier WAN Evaluation and Robustness}
-We first evaluate the physical three-tier hierarchy enrolling Node~C as edge sparse tier, Node~B as neural retrieval host, and Node~A as generation host across three WAN regimes with $B \in \{15, 40, 80\}$~ms and $C{=}15$~ms over $N=240$ queries per arm, as reported in Table~\ref{tab:generalization}a. Across all regimes, cold TTFT drops by 16.9\%--26.7\% at hit rates of 81.3\%--86.3\%. Warm TTFT is nearly invariant to Link~B RTT for both arms: baseline warm TTFT rises by only $9.9$~ms across the $65$~ms RTT span at a slope of $0.153$~ms/ms, while SPHP warm TTFT remains flat, dropping $11$~ms over the same span.
+\subsection{Three-Node WAN, Packet Loss, and Fault Recovery}
+Across physical three-node tiers at $C{=}15$~ms and $B \in \{15,40,80\}$~ms in Figure~\ref{fig:eval_stress}a and Table~\ref{tab:generalization}a, SPHP-Commit lowers cold TTFT by \NumThreeNodeColdMin\%--\NumThreeNodeColdMax\% at $h = \NumThreeNodeHitMin\%--\NumThreeNodeHitMax\%$. Over unshaped public internet routes with median RTTs of \NumPubWanTwoRttMed~ms two-node and \NumPubWanThreeRttMed~ms three-node, cold TTFT drops by \NumPubWanTwoRed\% and \NumPubWanThreeRed\%, respectively. Under packet loss with zero failed requests in Figure~\ref{fig:eval_stress}b and Table~\ref{tab:generalization}c, cold TTFT drops by \NumLossSweepRelMean\% mean across the 6-cell two-node sweep and \NumStressMeanRed\% mean across the 27-cell three-node matrix from \NumStressMeanPtwo~ms to \NumStressMeanSphp~ms, peaking at \NumStressPeakRed\% at $h=\NumStressPeakHit\%$ under concurrent 2\% link loss. Under injected 45~s process kills across \NumFaultTotalReqs-request runs, Node~B recovers in \NumFaultTwoTtr~s after \NumFaultTwoTimeouts\ timeouts with the remaining \NumFaultTwoRemOk\ within \NumFaultTwoDiffPct\% of pre-fault median, while Node~C recovers in \NumFaultThreeTtr~s with \NumFaultThreePostOkN\ of \NumFaultThreePostTot\ post-recovery requests healthy before the restarted edge process stalled on trailing requests.
 
-To confirm that synthetic \texttt{netem} reflects authentic network conditions, we evaluated unshaped public internet routes with $N=50$ queries per arm and \texttt{netem} disabled, as reported in Table~\ref{tab:generalization}b. On the two-node route, whose median TCP RTT is 1.10~ms with p95 at 4.07~ms, SPHP reduced cold TTFT from 1{,}730.7~ms to 1{,}308.6~ms, a 24.39\% reduction at $h=0.820$. On the three-node route originating from Node~C, with a median RTT of 4.33~ms and p95 of 10.46~ms, SPHP cut cold TTFT from 2{,}624.1~ms to 1{,}997.3~ms, a 23.89\% reduction at $h=0.840$, closely matching the 23.7\%--27.6\% synthetic emulation gains under real-world jitter and residual loss.
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.88\textwidth]{figures/fig_j_partA_quality.pdf}
+  \caption{Four-arm quality and abstention at $K{=}5$: (a)~in-context passage recall across \NumRetQueries\ dev.small queries, (b)~context abstention rates across \JPartAQueries\ paired greedy ($T{=}0.0$) queries, and (c)~token-F1 agreement against P2 Baseline with 95\% bootstrap CIs.}
+  \label{fig:partA_quality}
+\end{figure*}
 
-We executed the 27-cell CM-5 stress matrix with $B \in \{15, 40, 80\}$~ms and independent per-leg losses of 0.5\%, 1.0\%, and 2.0\% applied to Link~B, Link~C, and both simultaneously, spanning 54 arms and 810 queries with zero transport failures, as reported in Table~\ref{tab:generalization}c. SPHP achieved a mean TTFT reduction of 24.74\% with a peak of 34.54\%, maintaining a mean hit rate of 86.91\%. Speedups remained uniform across tiers: 25.65\% at $B=15$~ms with $h=85.93\%$, 22.23\% at $B=40$~ms with $h=83.70\%$, and 26.33\% at $B=80$~ms with $h=91.11\%$; under concurrent 2\% loss on both Link~B and Link~C at $B=80$~ms, SPHP achieved a 34.54\% TTFT reduction with 100\% hit rate.
+\begin{table}[t]
+\centering
+\caption{Suite~II(a) paired 4-arm quality and abstention rates ($N=\JPartAQueries$ queries, $K{=}5$, $T{=}0.0$, 800 calls).}
+\label{tab:partA}
+\setlength{\tabcolsep}{1.6pt}
+\renewcommand{\arraystretch}{0.92}
+\fontsize{6.1pt}{6.9pt}\selectfont
+\begin{tabular}{@{}l rrrrrrr@{}}
+\toprule
+Arm & Hit & $\overline{K}_{\mathrm{ctx}}$ & Prompt & Gold & Abstain & F1 & EM\\
+\midrule
+\TabJournalPartARows
+\bottomrule
+\end{tabular}
+\end{table}
 
-We further assessed fault tolerance by injecting 45~s service terminations into active 365-request streaming sequences. In the two-node failure scenario, where Node~B is terminated, exactly two requests exceeded the 30~s timeout before service restored with a Time-to-Recovery of 86.5~s, dominated by process re-initialization and memory warming; post-recovery latency settled within 1.4\% of baseline, at a median of 1.86~s against 1.83~s, with zero errors across the remaining 295 requests. In the three-node failure scenario, where Node~C is terminated, edge failover restored service with a Time-to-Recovery of 64.27~s, and the first 70 post-recovery requests matched pre-fault latency at a p50 of 2.05~s against 2.07~s; the restarted ingress then ceased responding, leaving the remaining 226 requests to exceed the 30~s bound, an instability seen only in the edge-tier failure scenario that motivates health-gated failover orchestration.
+\subsection{Full-Split Recall and Paired Answer/Abstention Recovery}
+Across all \NumRetQueries\ MS~MARCO dev.small queries at pool~10 and $K{=}5$, SPHP-Commit at $\theta{=}0.5$ lowers Recall@5 from \NumRetRecFiveHybrid\ in P2 Baseline to \NumSphpDevRecFiveThetaFive\ at $h{=}\NumSphpDevHitThetaFivePct\%$ and raises Suite~I sampled hit abstentions from \NumAnsAuditHitBaseAbsPct\% to \NumAnsAuditHitSphpAbsPct\%. Across depths $K \in \{5,10,15,20\}$ with pool $2K$, SPHP-Delta at $\theta{=}0.5$ retains $\mathcal{H}_{1:K}$ and appends $\Delta$, achieving Recall@$\mathrm{ctx}$ of $\JIrRecDeltaKFive$, $\JIrRecDeltaKTen$, $\JIrRecDeltaKFifteen$, and $\JIrRecDeltaKTwenty$, matching or exceeding P2 Baseline ($\JIrRecPtwoKFive$--$\JIrRecPtwoKTwenty$) at mean depths of $\JIrCtxDeltaKFive$--$\JIrCtxDeltaKTwenty$ passages.
+
+In paired greedy $T{=}0.0$ execution across $N{=}\JPartAQueries$ queries at $K{=}5$ in Figure~\ref{fig:partA_quality} and Table~\ref{tab:partA}, SPHP-Commit drops gold-passage presence from \JPartAGoldBasePct\% to \JPartAGoldCommitPct\% and doubles abstentions from \JPartAAbsBasePct\% to \JPartAAbsCommitPct\% overall and \JPartAHitAbsCommitPct\% on hits, with exact McNemar $p{=}\JPartAMcNemarCommitBaseP$. SPHP-Delta at $\theta{=}0.5$ restores gold coverage to \JPartAGoldDeltaPct\%, cuts abstentions back to \JPartAAbsDeltaPct\% overall at McNemar $p{=}\JPartAMcNemarCommitDeltaP$ and \JPartAHitAbsDeltaPct\% on hits, and lifts token-F1 from \JPartAFOneCommit\ to \JPartAFOneDelta\ with Wilcoxon $p\JPartAWilcoxonFOneDeltaCommitP$ while adding only 1.42 passages. Unbarriered SPHP-Delta-Always at $\theta{=}0.0$ inflates context to \JPartACtxDeltaAlways\ passages and \JPartAPtokDeltaAlways\ tokens, pushing abstentions back up to \JPartAAbsDeltaAlwaysPct\% and lowering F1 to \JPartAFOneDeltaAlways\ and EM from \JPartAEmDelta\ to \JPartAEmDeltaAlways\ due to distractor dilution.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.86\textwidth]{figures/fig_j_block_staircase.pdf}
+  \caption{Suite~II(b) hybrid-SSM staircase across $K \in \{5,10,15,20\}$ ($N=\JPartBTotalRecs$ calls): (a)~speculative prompt length $L_{\mathrm{spec}}$, measured GPU APC \texttt{cached\_tokens} with 95\% CIs, and Equation~\eqref{eq:delta_apc} prediction at $B{=}816$; (b)~Node~A Stage-4 generation TTFT.}
+  \label{fig:block_staircase}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.86\textwidth]{figures/fig_j_partC_coldwarm.pdf}
+  \caption{Suite~II(c) disjoint $K{=}20$ evaluation (30 queries/arm $\times$ 2 repeats, $N=\JPartCTotalRecs$ calls): (a)~cold Repeat~0 TTFT with 95\% CIs, (b)~warm Repeat~1 TTFT validating Equation~\eqref{eq:delta_ttft}, and (c)~gold-passage presence and answer abstention shares.}
+  \label{fig:partC_coldwarm}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Suite~II(b) $B{=}816$ hybrid-SSM staircase (\JPartBTotalRecs\ calls) summary on hits ($L_{\mathrm{spec}}$ speculative prompt, $L_F'$ final prompt tokens).}
+\label{tab:partBC}
+\setlength{\tabcolsep}{1.5pt}
+\renewcommand{\arraystretch}{0.92}
+\fontsize{5.9pt}{6.7pt}\selectfont
+\begin{tabular}{@{}l rrrrrrr@{}}
+\toprule
+Depth ($K$) & $L_{\mathrm{spec}}$ & $L_F'$ & Meas.\ KV & Pred.\ KV & Reuse & Base Gen & Delta Gen\\
+\midrule
+\TabJournalPartBRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Hybrid-SSM APC Staircase and Disjoint Cold/Warm Evaluation}
+Sweeping $K \in \{5,10,15,20\}$ across \JPartBTotalRecs\ calls in Figure~\ref{fig:block_staircase} and Table~\ref{tab:partBC} confirms Equation~\eqref{eq:delta_apc} at $B{=}\JPartBBlockSize$. At $K{=}5$ with $L_{\mathrm{spec}}{=}\JPartBSpecTokKFive$, zero blocks cache, increasing Stage-4 prefill to \JPartBDeltaHitGenTtftKFive~ms versus \JPartBBaseGenTtftKFive~ms because of \JPartBPromptTokHitKFive-token uncached context. Above threshold, KV reuse engages in steps of \JPartBCachedTokHitKTen\ tokens or \JPartBReusePctKTen\% reuse at $K{=}10$ with \JPartBDeltaHitGenTtftKTen\ vs.\ \JPartBBaseGenTtftKTen~ms Stage-4 latency, \JPartBCachedTokHitKFifteen\ tokens or \JPartBReusePctKFifteen\% reuse at $K{=}15$ with \JPartBDeltaHitGenTtftKFifteen\ vs.\ \JPartBBaseGenTtftKFifteen~ms, and \JPartBCachedTokHitKTwenty\ tokens or \JPartBReusePctKTwenty\% reuse at $K{=}20$, cutting Stage-4 latency from \JPartBBaseGenTtftKTwenty\ to \JPartBDeltaHitGenTtftKTwenty~ms. Out of 228 hits, 226 match Equation~\eqref{eq:delta_apc} identically with \JPartBApcMaeTokens-token MAE and $R^2{=}\JPartBApcRSquared$, and server-side \texttt{vllm:prefix\_cache\_hits\_total} delta of \JPartBPromApcHitDelta\ tokens across \JPartBPromApcBlocks\ blocks matches client sums token-for-token.
+
+Disjoint $K{=}20$ evaluation in Figure~\ref{fig:partC_coldwarm}, where cold dense latency matches across arms at \JPartCColdDenseDelta--\JPartCColdDenseBase~ms, isolates end-to-end storage behavior. On cold Repeat~0, SPHP-Commit reaches \JPartCColdTtftCommit~ms versus \JPartCColdTtftBase~ms Baseline but lowers gold coverage to \JPartCGoldCommitPct\% and raises abstentions to \JPartCAbsCommitPct\%. SPHP-Delta delivers \JPartCColdTtftDelta~ms cold TTFT and \JPartCColdHitTtftDelta~ms on hits with \JPartCHitCachedDelta\ hit-mean cached tokens, preserves \JPartCGoldDeltaPct\% gold coverage, and cuts abstentions to \JPartCAbsDeltaPct\%. On warm Repeat~1 at \JPartCWarmDenseDelta~ms dense, waiting \JPartCWarmSpecPrefillDelta~ms for uncached speculative prefill lifts warm SPHP-Delta TTFT to \JPartCWarmTtftDelta~ms versus \JPartCWarmTtftBase~ms Baseline, confirming Equation~\eqref{eq:delta_ttft}'s Storage-Wait Overlap Condition.
 
 % ===========================================================================
-%  VI. DISCUSSION
+%  VI. DEPLOYMENT GUIDELINES AND LIMITATIONS
 % ===========================================================================
-\section{Discussion}
+\section{Deployment Guidelines and Limitations}
 \label{sec:discussion}
-Our findings contradict the intuition that WAN stage placement in distributed RAG is governed primarily by network transmission delay. When identifier-sized boundaries are maintained across the network cut, WAN RTT is a second-order factor, whereas KV-cache state swings TTFT by up to $3.2\times$. Distributed RAG systems engineering should therefore prioritize cache prefix warming and speculative prefill scheduling over wide-area link micro-optimizations.
 
-Distinguishing client-observed goodput from server-internal engine throughput is critical in geo-distributed evaluation, since single-node deployments frequently rely on engine-internal metrics such as vLLM's own counters. In a distributed multi-tier architecture, internal counters track only GPU CUDA forward passes on the local instance, remaining blind to operating-system socket buffers, WireGuard encapsulation, MTU fragmentation, and HTTP SSE stream framing at the edge gateway. Measuring client-observed goodput via Equation~\eqref{eq:rdecode} captures true end-to-end user delivery and shows decode throughput invariant at $35.2$--$35.5$~tok/s across all evaluated regimes.
-
-Speculation commitment is governed by the set-overlap condition $\operatorname{Overlap}(\mathcal{H}, \mathcal{F}) \ge \theta$. While static $\theta = 0.5$ delivers robust acceleration at $h = 0.900$, query ambiguity benefits from adaptive calibration using BM25 score dispersion $\Delta_{\mathrm{BM25}} = s_{\mathrm{BM25}}(d_1) - s_{\mathrm{BM25}}(d_{k_h})$: steep dispersion permits aggressive speculation toward $\theta = 0.4$, while flat dispersion warrants conservative verification toward $\theta = 0.7$. Our findings reflect sequential streams on MS~MARCO; high-concurrency environments should combine SPHP with prefill admission control and speculation throttling. All software artifacts, traces, and scripts are open-sourced at \url{https://github.com/ApatheticMioz/geo-distributed-hybrid-rag}.
+Operators should match reconciliation policy to corpus residency and engine block alignment: run P2 Baseline on DRAM-resident indices or warm prefix hits where retrieval finishes below \NumTwoNodeWarmRetMax~ms; run SPHP-Delta at $\theta{=}0.5$ on disk-backed indices whenever $L_s \ge B$, namely $K \ge 15$ on $B{=}816$ hybrid engines or analytically $K{=}5$ on unmeasured $B{=}16$ Transformers via Equation~\eqref{eq:delta_apc}; and use SPHP-Commit at $\theta{=}0.5$--$0.8$ for low-$K$ latency-critical or lossy WAN links. Experiments evaluate MS~MARCO at concurrency~1 on Qwen3.8-27B at $B{=}816$; multi-tenant APC eviction within the 242-block KV pool, automated NLI faithfulness, and out-of-domain corpora remain future work.
 
 % ===========================================================================
 %  VII. CONCLUSION
 % ===========================================================================
 \section{Conclusion}
 \label{sec:conclusion}
-This paper presented an empirical measurement study of stage placement for hybrid RAG across geo-distributed edge--cloud tiers. We demonstrated that KV-cache state dominates latency variance by $2.8$--$3.2\times$ while TTFT is flat across WAN delays at $\approx$0.95~ms/ms due to identifier-sized boundaries. Exploiting this retrieval-prefill asymmetry, SPHP overlaps masked GPU prefill with in-flight neural retrieval, cutting cold TTFT by 16.9\%--26.7\% on the physical three-node testbed without factual degradation while warm Link~B sensitivity stays at or below $0.153$~ms/ms. Our analytical cost model establishes the advantage of speculative split placement across the swept operating domain, corroborated by the CM-2 physical experiments, CM-4 unshaped WAN routes, and CM-5 stress topologies.
+
+Disaggregating hybrid RAG over 8.84M passages exposes an order-of-magnitude latency gap between cached BM25 and cold NVMe-backed vector storage while narrow identifier transfers insulate WAN links. Centering on SPHP-Delta (paired with latency-first SPHP-Commit for low-$K$ or lossy extremes), SPHP overlaps remote retrieval with 1-token speculative APC prefill: binary SPHP-Commit cuts cold TTFT by \NumTwoNodeColdRedMin\%--\NumTwoNodeColdRedMax\% (two nodes), \NumThreeNodeColdMin\%--\NumThreeNodeColdMax\% (three nodes), and up to \NumStressPeakRed\% under 2\% loss at the cost of dropping $\Delta$, whereas SPHP-Delta keeps aligned APC KV blocks to restore 100\% hybrid recall and eliminate abstention drift at \JPartBApcMaeTokens-token MAE and $R^2{=}\JPartBApcRSquared$ under $B{=}\JPartBBlockSize$, cutting $K{=}20$ Stage-4 generation latency from \JPartBBaseGenTtftKTwenty\ to \JPartBDeltaHitGenTtftKTwenty~ms whenever cold storage stalls hide speculative prefill.
 
 \balance
 \bibliographystyle{IEEEtran}

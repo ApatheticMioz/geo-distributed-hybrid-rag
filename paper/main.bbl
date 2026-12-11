@@ -26,162 +26,173 @@ P.~Lewis, E.~Perez, A.~Piktus, F.~Petroni, V.~Karpukhin, N.~Goyal,
   H.~K{\"u}ttler, M.~Lewis, W.-t. Yih, T.~Rockt{\"a}schel, S.~Riedel, and
   D.~Kiela, ``Retrieval-augmented generation for knowledge-intensive {NLP}
   tasks,'' in \emph{Advances in Neural Information Processing Systems
-  (NeurIPS)}, vol.~33, 2020, pp. 9781--9793.
+  (NeurIPS)}, vol.~33, 2020, pp. 9459--9474.
 
 \bibitem{guu2020realm}
-K.~Guu, K.~Lee, Z.~Tung, P.~Pasupat, and M.-W. Chang, ``{REALM}:
-  Retrieval-augmented language model pre-training,'' in \emph{International
-  Conference on Machine Learning (ICML)}, 2020, pp. 3979--3988.
+K.~Guu, K.~Lee, Z.~Tung, P.~Pasupat, and M.-W. Chang, ``Retrieval augmented
+  language model pre-training,'' in \emph{Proceedings of the 37th International
+  Conference on Machine Learning (ICML)}, vol. 119, 2020, pp. 3929--3938.
 
 \bibitem{borgeaud2022retro}
 S.~Borgeaud, A.~Mensch, J.~Hoffmann, T.~Cai, E.~Rutherford, K.~Millican,
-  G.~van~den Driessche, J.-B. Lespiau, A.~Lucier, F.~Hutter \emph{et~al.},
-  ``Improving language models by retrieving from trillions of tokens,'' in
-  \emph{International Conference on Machine Learning (ICML)}, 2022, pp.
+  G.~van~den Driessche, J.-B. Lespiau, B.~Damoc, A.~Clark, D.~de~Las~Casas,
+  A.~Guy, J.~Menick, R.~Ring, T.~Hennigan, S.~Huang, L.~Maggiore, C.~Jones,
+  A.~Cassirer, A.~Brock, M.~Paganini, G.~Irving, O.~Vinyals, S.~Osindero,
+  K.~Simonyan, J.~W. Rae, E.~Elsen, and L.~Sifre, ``Improving language models
+  by retrieving from trillions of tokens,'' in \emph{Proceedings of the 39th
+  International Conference on Machine Learning (ICML)}, vol. 162, 2022, pp.
   2206--2240.
 
 \bibitem{gao2024ragsurvey}
-Y.~Gao \emph{et~al.}, ``Retrieval-augmented generation for large language
-  models: A survey,'' 2024, arXiv:2312.10997.
+Y.~Gao, Y.~Xiong, X.~Gao, K.~Jia, J.~Pan, Y.~Bi, Y.~Dai, J.~Sun, M.~Wang, and
+  H.~Wang, ``Retrieval-augmented generation for large language models: A
+  survey,'' 2024.
+
+\bibitem{sharma2025ragsurvey}
+C.~Sharma, ``Retrieval-augmented generation: A comprehensive survey of
+  architectures, enhancements, and robustness frontiers,'' 2025.
 
 \bibitem{robertson1994bm25}
-S.~Robertson and S.~Walker, ``Some simple effective approximations to the
+S.~E. Robertson and S.~Walker, ``Some simple effective approximations to the
   2-poisson model for probabilistic weighted retrieval,'' in \emph{Proceedings
   of the 17th Annual International {ACM} {SIGIR} Conference on Research and
   Development in Information Retrieval}, 1994, pp. 232--241.
+
+\bibitem{karpukhin2020dpr}
+V.~Karpukhin, B.~Oguz, S.~Min, P.~Lewis, L.~Wu, S.~Edunov, D.~Chen, and W.-t.
+  Yih, ``Dense passage retrieval for open-domain question answering,'' in
+  \emph{Proceedings of the 2020 Conference on Empirical Methods in Natural
+  Language Processing ({EMNLP})}, 2020, pp. 6769--6781.
 
 \bibitem{chen2024bge}
 J.~Chen, S.~Xiao, P.~Zhang, K.~Luo, D.~Lian, and Z.~Liu, ``{M3}-embedding:
   Multi-linguality, multi-functionality, multi-granularity text embeddings
   through self-knowledge distillation,'' in \emph{Findings of the Association
-  for Computational Linguistics: ACL 2024}, 2024, pp. 2318--2335.
-
-\bibitem{karpukhin2020dpr}
-V.~Karpukhin \emph{et~al.}, ``Dense passage retrieval for open-domain question
-  answering,'' in \emph{Proceedings of the 2020 Conference on Empirical Methods
-  in Natural Language Processing (EMNLP)}, 2020, pp. 6769--6781.
+  for Computational Linguistics: {ACL} 2024}, 2024, pp. 2318--2335.
 
 \bibitem{cormack2009rrf}
 G.~V. Cormack, C.~L.~A. Clarke, and S.~B{\"u}ttcher, ``Reciprocal rank fusion
   outperforms condorcet and individual rank learning methods,'' in
   \emph{Proceedings of the 32nd International {ACM} {SIGIR} Conference on
-  Research and Development in Information Retrieval}, 2009, pp. 135--142.
+  Research and Development in Information Retrieval}, 2009, pp. 758--759.
 
 \bibitem{kwon2023vllm}
 W.~Kwon, Z.~Li, S.~Zhuang, Y.~Sheng, L.~Zheng, C.~H. Yu, J.~E. Gonzalez,
   H.~Zhang, and I.~Stoica, ``Efficient memory management for large language
   model serving with {PagedAttention},'' in \emph{Proceedings of the 29th
-  Symposium on Operating Systems Principles (SOSP)}, 2023, pp. 611--626.
+  Symposium on Operating Systems Principles ({SOSP})}, 2023, pp. 611--626.
 
-\bibitem{kang2017neurosurgeon}
-Y.~Kang, J.~Hauswald, C.~Gao, A.~Rovinski, T.~Mudge, J.~Mars, and L.~Tang,
-  ``Neurosurgeon: Collaborative intelligence between the cloud and mobile
-  edge,'' in \emph{Proceedings of the Twenty-Second International Conference on
-  Architectural Support for Programming Languages and Operating Systems
-  (ASPLOS)}, 2017, pp. 615--629.
+\bibitem{yang2024gateddeltanet}
+S.~Yang, J.~Kautz, and A.~Hatamizadeh, ``Gated delta networks: Improving
+  {Mamba2} with delta rule,'' 2024.
 
-\bibitem{banitalebi2021autosplit}
-A.~Banitalebi-Dehkordi, N.~Vedula, J.~Pei, F.~Xia, L.~Wang, and Y.~Zhang,
-  ``{Auto-Split}: A general framework of collaborative edge-cloud {AI},'' in
-  \emph{Proceedings of the 27th {ACM} {SIGKDD} Conference on Knowledge
-  Discovery \& Data Mining (KDD)}, 2021, pp. 2543--2553.
+\bibitem{qwen38hf2026}
+{Qwen Team}, ``{Qwen3.8-27B} model card,''
+  \url{https://huggingface.co/Qwen/Qwen3.8-27B}, 2026.
 
-\bibitem{teerapittayanon2017ddnn}
-S.~Teerapittayanon, B.~McDanel, and H.-T. Kung, ``Distributed deep neural
-  networks over the cloud, the edge and end devices,'' in \emph{Proceedings of
-  the 37th {IEEE} International Conference on Distributed Computing Systems
-  (ICDCS)}, 2017, pp. 1--11.
+\bibitem{bajaj2018msmarco}
+P.~Bajaj, D.~Campos, N.~Craswell, L.~Deng, J.~Gao, X.~Liu, R.~Majumder,
+  A.~McNamara, B.~Mitra, T.~Nguyen, M.~Rosenberg, X.~Song, A.~Stoica,
+  S.~Tiwary, and T.~Wang, ``{MS MARCO}: A human generated {MAchine} {Reading}
+  {COmprehension} dataset,'' 2016, arXiv:1611.09268, v3 2018.
 
-\bibitem{patel2024splitwise}
-P.~Patel, E.~Choukse, C.~Zhang, A.~Shah, {\'I}.~Goiri, S.~Maleki, and
-  R.~Bianchini, ``Splitwise: Efficient generative {LLM} inference using phase
-  splitting,'' in \emph{Proceedings of the 51st {ACM}/{IEEE} International
-  Symposium on Computer Architecture (ISCA)}, 2024.
+\bibitem{leviathan2023speculative}
+Y.~Leviathan, M.~Kalman, and Y.~Matias, ``Fast inference from transformers via
+  speculative decoding,'' in \emph{Proceedings of the 40th International
+  Conference on Machine Learning ({ICML})}, vol. 202, 2023, pp.
+  19\,274--19\,286.
+
+\bibitem{chen2023speculative}
+C.~Chen, S.~Borgeaud, G.~Irving, J.-B. Lespiau, L.~Sifre, and J.~Jumper,
+  ``Accelerating large language model decoding with speculative sampling,''
+  2023.
+
+\bibitem{lyu2026speculation}
+Y.~Lyu, B.~Irukulapati, and J.~P. Champati, ``Speculation at a distance: Where
+  edge--cloud speculative decoding actually pays off,'' 2026.
 
 \bibitem{zhong2024distserve}
 Y.~Zhong, S.~Liu, J.~Chen, J.~Hu, Y.~Zhu, X.~Liu, X.~Jin, and H.~Zhang,
   ``{DistServe}: Disaggregating prefill and decoding for goodput-optimized
-  large language model serving,'' in \emph{18th USENIX Symposium on Operating
-  Systems Design and Implementation (OSDI)}, 2024, pp. 193--210.
+  large language model serving,'' in \emph{18th {USENIX} Symposium on Operating
+  Systems Design and Implementation ({OSDI})}, 2024, pp. 193--210.
 
-\bibitem{janus2025}
-K.~B. Aruna, V.~Kaliraj, I.~Sudha, and V.~Sureka, ``Janus: Joint prefill/decode
-  disaggregation with {KV}-cache-aware multi-cloud routing for edge-adjacent
-  {LLM} serving,'' \emph{EAI Endorsed Transactions on the Internet of Things},
-  2026.
+\bibitem{patel2024splitwise}
+P.~Patel, E.~Choukse, C.~Zhang, A.~Shah, {\'I}.~Goiri, S.~Maleki, and
+  R.~Bianchini, ``Splitwise: Efficient generative {LLM} inference using phase
+  splitting,'' in \emph{2024 {ACM}/{IEEE} 51st Annual International Symposium
+  on Computer Architecture ({ISCA})}, 2024, pp. 118--132.
 
 \bibitem{qin2025mooncake}
 R.~Qin, Z.~Li, W.~He, J.~Cui, F.~Ren, M.~Zhang, Y.~Wu, W.~Zheng, and X.~Xu,
   ``Mooncake: Trading more storage for less computation --- a {KVCache}-centric
   architecture for serving {LLM} chatbot,'' in \emph{Proceedings of the 23rd
-  {USENIX} Conference on File and Storage Technologies (FAST)}, 2025, pp.
-  155--170, best Paper.
+  {USENIX} Conference on File and Storage Technologies ({FAST})}, 2025, pp.
+  155--170, {Best Paper}.
 
 \bibitem{mei2025helix}
 Y.~Mei, Y.~Zhuang, X.~Miao, J.~Yang, Z.~Jia, and R.~Vinayak, ``Helix: Serving
   large language models over heterogeneous {GPU}s and network via max-flow,''
   in \emph{Proceedings of the 30th {ACM} International Conference on
   Architectural Support for Programming Languages and Operating Systems
-  (ASPLOS)}, 2025, pp. 586--602.
+  ({ASPLOS})}, 2025, pp. 586--602.
 
-\bibitem{bajaj2018msmarco}
-P.~Bajaj, D.~Campos, N.~Craswell, L.~Deng, J.~Gao, X.~Liu, R.~Majumder,
-  A.~McNamara, B.~Mitra, T.~Nguyen, M.~Rosenberg, X.~Song, A.~Stoica,
-  S.~Tiwary, and T.~Wang, ``{MS MARCO}: A human generated machine reading
-  comprehension dataset,'' 2016, arXiv:1611.09268, v3 2018.
+\bibitem{liu2024cachegen}
+Y.~Liu, H.~Li, Y.~Cheng, S.~Ray, Y.~Huang, Q.~Zhang, K.~Du, J.~Yao, S.~Lu,
+  G.~Ananthanarayanan, M.~Maire, H.~Hoffmann, A.~Holtzman, and J.~Jiang,
+  ``Cachegen: {KV} cache compression and streaming for fast large language
+  model serving,'' in \emph{Proceedings of the 2024 {ACM} {SIGCOMM} Conference
+  ({SIGCOMM})}, 2024, pp. 38--56.
 
-\bibitem{shen2024ragtradeoffs}
-M.~Shen, M.~Umar, K.~Maeng, G.~E. Suh, and U.~Gupta, ``Towards understanding
-  systems trade-offs in retrieval-augmented generation model inference,'' 2024,
-  arXiv:2412.11854.
+\bibitem{zhang2026edgeflow}
+M.~Zhang, J.~Cao, T.~Wu, X.~Chen, and N.~Wang, ``Efficient {KV} cache migration
+  for geo-distributed {LLM} inference in collaborative edge computing,'' 2026.
 
-\bibitem{leviathan2023speculative}
-Y.~Leviathan, M.~Kalman, and Y.~Matias, ``Fast inference from transformers via
-  speculative decoding,'' in \emph{Proceedings of the 40th International
-  Conference on Machine Learning (ICML), {PMLR} 202}, 2023, pp.
-  19\,274--19\,286.
-
-\bibitem{chen2023speculative}
-C.~Chen, S.~Borgeaud, G.~Irving, J.-B. Lespiau, L.~Sifre, and J.-J. Cappe,
-  ``Accelerating large language model decoding with speculative sampling,''
-  2023, arXiv:2302.01318.
-
-\bibitem{lyu2026speculation}
-Y.~Lyu, B.~Irukulapati, and J.~P. Champati, ``Speculation at a distance: Where
-  edge--cloud speculative decoding actually pays off,'' 2026, arXiv:2606.25091.
+\bibitem{eccles2026mosaic}
+B.~J. Eccles, L.~Wong, and B.~Varghese, ``Mosaic: Composite projection pruning
+  for resource-efficient {LLMs},'' \emph{Future Generation Computer Systems},
+  vol. 175, p. 108056, 2026.
 
 \bibitem{speculativerag2025}
 Z.~Wang, Z.~Wang, L.~Le, H.~S. Zheng, S.~Mishra, V.~Perot, Y.~Zhang,
-  A.~Mattapalli, A.~Taly, J.~Shang, C.~Lee, and T.~Pfister, ``Speculative
-  {RAG}: Enhancing retrieval-augmented generation through drafting,'' in
-  \emph{International Conference on Learning Representations (ICLR)}, 2025.
+  A.~Mattapalli, A.~Taly, J.~Shang, C.-Y. Lee, and T.~Pfister, ``Speculative
+  {RAG}: Enhancing retrieval augmented generation through drafting,'' in
+  \emph{International Conference on Learning Representations ({ICLR})}, 2025.
 
-\bibitem{omnia2025}
+\bibitem{jiang2024piperag}
+W.~Jiang, S.~Zhang, B.~Han, J.~Wang, B.~Wang, and T.~Kraska, ``{PipeRAG}: Fast
+  retrieval-augmented generation via algorithm-system co-design,'' 2024.
+
+\bibitem{jin2024ragcache}
+C.~Jin, Z.~Zhang, X.~Jiang, F.~Liu, X.~Liu, X.~Liu, and X.~Jin, ``{RAGCache}:
+  Efficient knowledge caching for retrieval-augmented generation,'' 2024.
+
+\bibitem{omnia2026}
 R.~Fu, S.~Li, Y.~Xu, T.~Wu, Z.~Ma, and J.~Shi, ``Omnia: Efficient {RAG} serving
   through speculative scheduling,'' in \emph{Proceedings of the 35th
   International Symposium on High-Performance Parallel and Distributed
-  Computing (HPDC '26)}, 2026.
+  Computing ({HPDC} '26)}, 2026, pp. 165--178.
 
-\bibitem{donenfeld2017wireguard}
-J.~A. Donenfeld, ``{WireGuard}: Next generation kernel network tunnel,'' in
-  \emph{Proceedings of the Network and Distributed System Security Symposium
-  (NDSS)}, 2017.
+\bibitem{lu2024turborag}
+S.~Lu, H.~Wang, Y.~Rong, Z.~Chen, and Y.~Tang, ``{TurboRAG}: Accelerating
+  retrieval-augmented generation with precomputed {KV} caches for chunked
+  text,'' 2024.
 
-\bibitem{qwen38hf2026}
-{Qwen Team}, ``Qwen3.8-27b (hugging face model card),''
-  \url{https://huggingface.co/Qwen/Qwen3.8-27B}, 2026, qwen3.8-27B release;
-  W4A16 AutoRound-quantized checkpoint
-  \url{https://huggingface.co/born2bewild/Qwen3.8-27B-W4A16-AutoRound-fast}.
+\bibitem{yao2025cacheblend}
+J.~Yao, H.~Li, Y.~Liu, S.~Ray, Y.~Cheng, Q.~Zhang, K.~Du, S.~Lu, and J.~Jiang,
+  ``{CacheBlend}: Fast large language model serving for {RAG} with cached
+  knowledge fusion,'' in \emph{Proceedings of the Twentieth European Conference
+  on Computer Systems ({EuroSys} '25)}, 2025, pp. 94--109.
 
 \bibitem{autoround2024}
-W.~Cheng, W.~Zhang, H.~Shen, Y.~Cai, X.~Y. He, K.~Lv, and Y.~Liu, ``Optimize
+W.~Cheng, W.~Zhang, H.~Shen, Y.~Cai, X.~He, K.~Lv, and Y.~Liu, ``Optimize
   weight rounding via signed gradient descent for the quantization of {LLM}s,''
   in \emph{Findings of the Association for Computational Linguistics: {EMNLP}
-  2024}, 2024, autoRound / SignRound; INT4 (W4A16) via compressed-tensors.
+  2024}, 2024, pp. 11\,332--11\,350.
 
 \bibitem{netem2024}
-{iproute2 project}, ``{netem}(8): Network emulator ({tc} qdisc),'' iproute2
-  manual page, 2024, [Online]. Available:
+{iproute2 project}, ``{tc-netem}(8) -- linux manual page,'' iproute2 manual
+  page, 2011, [Online]. Available:
   \url{https://man7.org/linux/man-pages/man8/tc-netem.8.html}.
 
 \end{thebibliography}

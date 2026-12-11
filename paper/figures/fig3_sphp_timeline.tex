@@ -5,16 +5,19 @@
 \usepackage{xcolor}
 \usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,patterns}
 
-% Ink-first academic palette
-\definecolor{textdark}{HTML}{0F172A}
-\definecolor{textmuted}{HTML}{64748B}
-\definecolor{linegray}{HTML}{E2E8F0}
-\definecolor{stallfill}{HTML}{F1F5F9}
-\definecolor{stallstroke}{HTML}{94A3B8}
+\input{fig3_params.tex}
+\input{fig1_params.tex}
 
-\definecolor{edgeshade}{HTML}{1D4ED8}    % BLUE
-\definecolor{specorange}{HTML}{C2410C}   % ORANGE
-\definecolor{wanshade}{HTML}{64748B}
+% Ink-first figstyle palette (exact hex contract with figstyle.py)
+\definecolor{textdark}{HTML}{0B0B0B}
+\definecolor{textmuted}{HTML}{52514E}
+\definecolor{linegray}{HTML}{E1E0D9}
+\definecolor{stallfill}{HTML}{F0EFEC}
+\definecolor{stallstroke}{HTML}{C3C2B7}
+
+\definecolor{edgeshade}{HTML}{2A78D6}    % BLUE
+\definecolor{specorange}{HTML}{EB6834}   % ORANGE
+\definecolor{wanshade}{HTML}{898781}
 
 \begin{document}
 \begin{tikzpicture}[
@@ -32,16 +35,16 @@
 
 % Coordinate Mapping:
 % Left label gutter: x = 0.05 to 2.70
-% Swimlane timeline area: x = 2.85 to 18.10 (width = 15.25 cm for 0 to 600 ms -> 0.025417 cm / ms)
+% Swimlane timeline area: x = 2.85 to 18.10 (width = 15.25 cm for 0 to 1800 ms -> 0.0084722 cm / ms)
 
 % ===========================================================================
 % PANEL (a): BASELINE P2 (SERIALIZED EXECUTION)
 % ===========================================================================
 \node[anchor=west, font=\fontsize{7.5}{9.0}\selectfont\bfseries, text=textdark] at (0.05, 5.95)
-    {(a) Baseline P2: Serialized Execution (Link~B RTT $= 40$\,ms, Link~C RTT $= 15$\,ms, BW $= 100$\,Mbps)};
+    {(a) Baseline P2: Serialized Execution (Link~B $= 40$\,ms, Link~C $= 15$\,ms, BW $= 100$\,Mbps, cold)};
 
 \node[anchor=east, font=\fontsize{7.0}{8.5}\selectfont\bfseries, text=textdark] at (18.10, 5.95)
-    {Baseline $\mathrm{TTFT} = 559.6$\,ms};
+    {Baseline $\mathrm{TTFT} = \TlBaseTtftLbl$\,ms};
 
 % Lane backgrounds (y: 3.40 to 5.40)
 \draw[fill=stallfill!70, draw=linegray, line width=0.5pt, rounded corners=1.5pt] (2.85, 5.02) rectangle (18.10, 5.38);
@@ -58,64 +61,66 @@
 \node[anchor=east, font=\fontsize{6.2}{7.5}\selectfont\bfseries, text=textdark] at (2.75, 3.60) {Node C (Edge)};
 
 % Grid lines
-\foreach \t in {0, 100, 200, 300, 400, 500, 600} {
-    \draw[draw=linegray, line width=0.4pt] ({2.85 + \t*0.025417}, 3.30) -- ({2.85 + \t*0.025417}, 5.45);
+\foreach \t in {0, 300, 600, 900, 1200, 1500, 1800} {
+    \draw[draw=linegray, line width=0.4pt] ({2.85 + \t*0.0084722}, 3.30) -- ({2.85 + \t*0.0084722}, 5.45);
 }
 
-% --- Dense Retrieval on Node B: 0 to 114 ms ---
-\draw[barblock, draw=edgeshade, fill=white] (2.85, 5.06) rectangle ({2.85 + 114.0*0.025417}, 5.34);
-\node[font=\fontsize{5.2}{6.2}\selectfont\bfseries, text=edgeshade] at ({2.85 + 57.0*0.025417}, 5.20) {BGE-M3 (114\,ms)};
+% --- Dense Retrieval on Node B: 0 to TlDense ---
+\draw[barblock, draw=edgeshade, fill=white] (2.85, 5.06) rectangle ({2.85 + \TlDense*0.0084722}, 5.34);
+\node[font=\fontsize{5.4}{6.4}\selectfont\bfseries, text=edgeshade] at ({2.85 + 0.5*\TlDense*0.0084722}, 5.20) {BGE-M3 + Qdrant (\TlDenseRound\,ms)};
 
-% RRF on Node B: 114 to 116 ms
-\draw[fill=textdark, draw=textdark] ({2.85 + 114.0*0.025417}, 5.06) rectangle ({2.85 + 116.0*0.025417}, 5.34);
-\node[anchor=south, font=\fontsize{4.6}{5.6}\selectfont\bfseries, text=textdark] at ({2.85 + 115.0*0.025417}, 5.36) {RRF};
+% RRF hairline on Node B (~0.015 ms)
+\draw[line width=1.0pt, draw=textdark] ({2.85 + \TlDense*0.0084722}, 5.04) -- ({2.85 + \TlDense*0.0084722}, 5.36);
+\node[anchor=south, font=\fontsize{4.6}{5.6}\selectfont\bfseries, text=textdark] at ({2.85 + \TlDense*0.0084722}, 5.37) {RRF};
 
-% Stalled on Node A: 0 to 136 ms
+% Sparse Retrieval on Node C: 0 to TlSparse, then forwarded to Node B before RRF
+\draw[barblock, draw=edgeshade, fill=white]
+    (2.85, 3.46) rectangle ({2.85 + \TlSparse*0.0084722}, 3.74);
+\node[font=\fontsize{5.4}{6.4}\selectfont\bfseries, text=edgeshade]
+    at ({2.85 + 0.5*\TlSparse*0.0084722}, 3.60) {BM25 (\TlSparseRound\,ms)};
+\draw[->, line width=0.65pt, draw=wanshade, densely dotted]
+    ({2.85 + \TlSparse*0.0084722}, 3.78) -- ({2.85 + (\TlSparse + 16.0)*0.0084722}, 5.02);
+
+% Stalled on Node A: 0 to TlFusedArrive
 \draw[barblock, draw=stallstroke, fill=stallfill, pattern=north east lines, pattern color=gray!30]
-    (2.85, 4.26) rectangle ({2.85 + 136.0*0.025417}, 4.54);
-\node[font=\fontsize{5.2}{6.2}\selectfont\itshape, text=textmuted, fill=white, inner sep=0.8pt]
-    at ({2.85 + 68.0*0.025417}, 4.40) {Idle (waiting for context)};
+    (2.85, 4.26) rectangle ({2.85 + \TlFusedArrive*0.0084722}, 4.54);
+\node[font=\fontsize{5.4}{6.4}\selectfont\itshape, text=textmuted, fill=white, inner sep=0.8pt]
+    at ({2.85 + 0.5*\TlFusedArrive*0.0084722}, 4.40) {Idle (waiting for fused context)};
 
-% Context Transfer over Link B: 116 to 136 ms
+% Context Transfer over Link B: TlDense to TlFusedArrive
 \draw[->, line width=0.85pt, draw=edgeshade]
-    ({2.85 + 116.0*0.025417}, 5.02) -- ({2.85 + 136.0*0.025417}, 4.58);
+    ({2.85 + \TlDense*0.0084722}, 5.02) -- ({2.85 + \TlFusedArrive*0.0084722}, 4.58);
 \node[anchor=west, font=\fontsize{5.0}{6.0}\selectfont\bfseries, text=edgeshade]
-    at ({2.85 + 140.0*0.025417}, 4.80) {Fused Context $\mathcal{F}$ (144\,B)};
+    at ({2.85 + (\TlFusedArrive + 15.0)*0.0084722}, 4.80) {Fused Context $\mathcal{F}$ ($\FigOneIdBytes$\,B)};
 
-% Hydration + Prefill on Node A: 136 to 559.6 ms
+% Hydration + Prefill on Node A: TlFusedArrive to TlBaseTtft
 \draw[barblock, draw=edgeshade, fill=white]
-    ({2.85 + 136.0*0.025417}, 4.26) rectangle ({2.85 + 559.6*0.025417}, 4.54);
-\node[font=\fontsize{6.0}{7.2}\selectfont\bfseries, text=edgeshade]
-    at ({2.85 + 347.8*0.025417}, 4.40) {Hydration + Prefill ($P$)};
-
-% Sparse Retrieval on Node C: 0 to 79.2 ms
-\draw[barblock, draw=edgeshade, fill=white]
-    (2.85, 3.46) rectangle ({2.85 + 79.2*0.025417}, 3.74);
-\node[font=\fontsize{5.2}{6.2}\selectfont\bfseries, text=edgeshade]
-    at ({2.85 + 39.6*0.025417}, 3.60) {BM25 (79\,ms)};
+    ({2.85 + \TlFusedArrive*0.0084722}, 4.26) rectangle ({2.85 + \TlBaseTtft*0.0084722}, 4.54);
+\node[font=\fontsize{5.5}{6.6}\selectfont\bfseries, text=edgeshade]
+    at ({2.85 + 0.5*(\TlFusedArrive + \TlBaseTtft)*0.0084722}, 4.40) {Hydration + Prefill ($P$)};
 
 % Baseline TTFT completion marker
 \draw[line width=0.9pt, draw=textdark, dashed]
-    ({2.85 + 559.6*0.025417}, 3.25) -- ({2.85 + 559.6*0.025417}, 5.50);
+    ({2.85 + \TlBaseTtft*0.0084722}, 3.25) -- ({2.85 + \TlBaseTtft*0.0084722}, 5.50);
 
 % Time Axis (Panel a)
 \draw[line width=0.6pt, draw=linegray] (2.85, 3.30) -- (18.10, 3.30);
-\foreach \t in {0, 100, 200, 300, 400, 600} {
-    \draw[line width=0.5pt, draw=textmuted] ({2.85 + \t*0.025417}, 3.30) -- ({2.85 + \t*0.025417}, 3.22);
-    \node[anchor=north, font=\fontsize{5.2}{6.2}\selectfont, text=textmuted] at ({2.85 + \t*0.025417}, 3.22) {\t};
+\foreach \t in {0, 300, 600, 900, 1200, 1500, 1800} {
+    \draw[line width=0.5pt, draw=textmuted] ({2.85 + \t*0.0084722}, 3.30) -- ({2.85 + \t*0.0084722}, 3.22);
+    \node[anchor=north, font=\fontsize{5.2}{6.2}\selectfont, text=textmuted] at ({2.85 + \t*0.0084722}, 3.22) {\t};
 }
-\node[anchor=north, font=\fontsize{5.5}{6.5}\selectfont\bfseries, text=textdark]
-    at ({2.85 + 559.6*0.025417}, 3.22) {559.6};
+\node[anchor=south west, font=\fontsize{5.2}{6.2}\selectfont\bfseries, text=textdark]
+    at ({2.85 + (\TlBaseTtft + 8.0)*0.0084722}, 5.38) {\TlBaseTtftLbl\,ms};
 
 
 % ===========================================================================
 % PANEL (b): P2-SPHP (PROVISIONAL PREFILL OVERLAPS DENSE RETRIEVAL)
 % ===========================================================================
 \node[anchor=west, font=\fontsize{7.5}{9.0}\selectfont\bfseries, text=textdark] at (0.05, 2.75)
-    {(b) P2-SPHP: Provisional Prefill Overlaps Dense Retrieval (Link~B RTT $= 40$\,ms, Link~C RTT $= 15$\,ms, BW $= 100$\,Mbps)};
+    {(b) P2-SPHP: Speculative Prefill Overlaps Dense Retrieval (Link~B $= 40$\,ms, Link~C $= 15$\,ms, BW $= 100$\,Mbps, cold)};
 
 \node[anchor=east, font=\fontsize{7.0}{8.5}\selectfont\bfseries, text=specorange] at (18.10, 2.75)
-    {SPHP $\mathrm{TTFT} = 510.3$\,ms};
+    {SPHP $\mathrm{TTFT} = \TlSphpTtftLbl$\,ms};
 
 % Lane backgrounds (y: 0.25 to 2.25)
 \draw[fill=stallfill!70, draw=linegray, line width=0.5pt, rounded corners=1.5pt] (2.85, 1.85) rectangle (18.10, 2.21);
@@ -132,76 +137,78 @@
 \node[anchor=east, font=\fontsize{6.2}{7.5}\selectfont\bfseries, text=textdark] at (2.75, 0.43) {Node C (Edge)};
 
 % Grid lines
-\foreach \t in {0, 100, 200, 300, 400, 500, 600} {
-    \draw[draw=linegray, line width=0.4pt] ({2.85 + \t*0.025417}, 0.15) -- ({2.85 + \t*0.025417}, 2.28);
+\foreach \t in {0, 300, 600, 900, 1200, 1500, 1800} {
+    \draw[draw=linegray, line width=0.4pt] ({2.85 + \t*0.0084722}, 0.15) -- ({2.85 + \t*0.0084722}, 2.28);
 }
 
-% Dense Retrieval on Node B: 0 to 114 ms
-\draw[barblock, draw=edgeshade, fill=white] (2.85, 1.89) rectangle ({2.85 + 114.0*0.025417}, 2.17);
-\node[font=\fontsize{5.2}{6.2}\selectfont\bfseries, text=edgeshade] at ({2.85 + 57.0*0.025417}, 2.03) {BGE-M3 (114\,ms)};
+% Dense Retrieval on Node B: 0 to TlDense
+\draw[barblock, draw=edgeshade, fill=white] (2.85, 1.89) rectangle ({2.85 + \TlDense*0.0084722}, 2.17);
+\node[font=\fontsize{5.4}{6.4}\selectfont\bfseries, text=edgeshade] at ({2.85 + 0.5*\TlDense*0.0084722}, 2.03) {BGE-M3 + Qdrant (\TlDenseRound\,ms)};
 
-% RRF on Node B: 114 to 116 ms
-\draw[fill=textdark, draw=textdark] ({2.85 + 114.0*0.025417}, 1.89) rectangle ({2.85 + 116.0*0.025417}, 2.17);
-\node[anchor=south, font=\fontsize{4.6}{5.6}\selectfont\bfseries, text=textdark] at ({2.85 + 115.0*0.025417}, 2.19) {RRF};
+% RRF hairline on Node B
+\draw[line width=1.0pt, draw=textdark] ({2.85 + \TlDense*0.0084722}, 1.87) -- ({2.85 + \TlDense*0.0084722}, 2.19);
+\node[anchor=south, font=\fontsize{4.6}{5.6}\selectfont\bfseries, text=textdark] at ({2.85 + \TlDense*0.0084722}, 2.20) {RRF};
 
-% Sparse Retrieval on Node C: 0 to 79.2 ms
-\draw[barblock, draw=edgeshade, fill=white] (2.85, 0.29) rectangle ({2.85 + 79.2*0.025417}, 0.57);
-\node[font=\fontsize{5.2}{6.2}\selectfont\bfseries, text=edgeshade] at ({2.85 + 39.6*0.025417}, 0.43) {BM25 (79\,ms)};
+% Sparse Retrieval on Node C: 0 to TlSparse
+\draw[barblock, draw=edgeshade, fill=white] (2.85, 0.29) rectangle ({2.85 + \TlSparse*0.0084722}, 0.57);
+\node[font=\fontsize{5.4}{6.4}\selectfont\bfseries, text=edgeshade] at ({2.85 + 0.5*\TlSparse*0.0084722}, 0.43) {BM25 (\TlSparseRound\,ms)};
 
-% Early Hint over Link C: 79.2 to 86.7 ms
+% Early Hint over Link C: TlSparse to TlHintArrive
 \draw[->, dashed, line width=1.0pt, draw=specorange]
-    ({2.85 + 79.2*0.025417}, 0.61) -- ({2.85 + 86.7*0.025417}, 1.05);
-\node[anchor=west, font=\fontsize{5.0}{6.0}\selectfont\bfseries, text=specorange]
-    at ({2.85 + 88.0*0.025417}, 0.83) {Hint $\mathcal{H}$ (104\,B)};
+    ({2.85 + \TlSparse*0.0084722}, 0.61) -- ({2.85 + \TlHintArrive*0.0084722}, 1.05);
+\node[anchor=east, font=\fontsize{5.0}{6.0}\selectfont\bfseries, text=specorange, fill=white, inner sep=0.6pt]
+    at ({2.85 + (\TlSparse - 12.0)*0.0084722}, 0.83) {Hint $\mathcal{H}$ ($\FigOneHintBytes$\,B)};
 
-% Node A Idle: 0 to 86.7 ms
+% Node A Idle: 0 to TlHintArrive
 \draw[barblock, draw=stallstroke, fill=stallfill, pattern=north east lines, pattern color=gray!30]
-    (2.85, 1.09) rectangle ({2.85 + 86.7*0.025417}, 1.37);
-\node[font=\fontsize{5.0}{6.0}\selectfont\itshape, text=textmuted, fill=white, inner sep=0.6pt]
-    at ({2.85 + 43.3*0.025417}, 1.23) {Idle};
+    (2.85, 1.09) rectangle ({2.85 + \TlHintArrive*0.0084722}, 1.37);
+\node[font=\fontsize{5.2}{6.2}\selectfont\itshape, text=textmuted, fill=white, inner sep=0.6pt]
+    at ({2.85 + 0.5*\TlHintArrive*0.0084722}, 1.23) {Idle (awaiting hint)};
 
-% Speculative Prefill on Node A: 86.7 to 510.3 ms
+% Speculative Prefill on Node A: TlHintArrive to TlSphpTtft
 \draw[barblock, draw=specorange, fill=white]
-    ({2.85 + 86.7*0.025417}, 1.09) rectangle ({2.85 + 510.3*0.025417}, 1.37);
-\node[font=\fontsize{6.0}{7.2}\selectfont\bfseries, text=specorange]
-    at ({2.85 + 298.5*0.025417}, 1.23) {Hydration + Speculative Prefill ($\hat{P}$)};
+    ({2.85 + \TlHintArrive*0.0084722}, 1.09) rectangle ({2.85 + \TlSphpTtft*0.0084722}, 1.37);
+\node[anchor=east, font=\fontsize{5.3}{6.3}\selectfont\bfseries, text=specorange]
+    at ({2.85 + (\TlFusedArrive - 12.0)*0.0084722}, 1.23) {Spec.~Prefill ($\hat{P}$)};
 
-% Context Transfer over Link B: 116 to 136 ms
+% Context Transfer over Link B: TlDense to TlFusedArrive
 \draw[->, line width=0.85pt, draw=edgeshade]
-    ({2.85 + 116.0*0.025417}, 1.85) -- ({2.85 + 136.0*0.025417}, 1.41);
-\node[anchor=south west, font=\fontsize{5.0}{6.0}\selectfont\bfseries, text=edgeshade]
-    at ({2.85 + 138.0*0.025417}, 1.55) {Context $\mathcal{F}$ (144\,B)};
+    ({2.85 + \TlDense*0.0084722}, 1.85) -- ({2.85 + \TlFusedArrive*0.0084722}, 1.41);
+\node[anchor=west, font=\fontsize{5.0}{6.0}\selectfont\bfseries, text=edgeshade]
+    at ({2.85 + (\TlFusedArrive + 15.0)*0.0084722}, 1.56) {Context $\mathcal{F}$ ($\FigOneIdBytes$\,B)};
 
-% Verification Barrier at 136 ms
+% Verification Barrier at TlFusedArrive
 \draw[line width=1.1pt, draw=textdark]
-    ({2.85 + 136.0*0.025417}, 1.09) -- ({2.85 + 136.0*0.025417}, 1.37);
-\node[anchor=north west, font=\fontsize{4.8}{5.8}\selectfont\bfseries, text=textdark, fill=white, inner sep=0.8pt]
-    at ({2.85 + 138.0*0.025417}, 1.05) {Barrier: $|\mathcal{H} \cap \mathcal{F}| \ge \theta$};
-\node[anchor=west, font=\fontsize{5.0}{6.0}\selectfont\bfseries, text=specorange]
-    at ({2.85 + 138.0*0.025417}, 1.23) {Hit $\to$ Commit};
+    ({2.85 + \TlFusedArrive*0.0084722}, 1.09) -- ({2.85 + \TlFusedArrive*0.0084722}, 1.37);
+\node[anchor=north, font=\fontsize{4.8}{5.8}\selectfont\bfseries, text=textdark, fill=white, inner sep=0.6pt]
+    at ({2.85 + (\TlFusedArrive + 45.0)*0.0084722}, 1.04) {Barrier: $\operatorname{Overlap}(\mathcal{H}, \mathcal{F}) \ge \theta$};
+\node[anchor=west, font=\fontsize{4.8}{5.8}\selectfont\bfseries, text=specorange]
+    at ({2.85 + (\TlFusedArrive + 8.0)*0.0084722}, 1.23) {Hit};
 
 % SPHP TTFT completion marker
 \draw[line width=0.9pt, draw=specorange, dashed]
-    ({2.85 + 510.3*0.025417}, 0.15) -- ({2.85 + 510.3*0.025417}, 2.30);
+    ({2.85 + \TlSphpTtft*0.0084722}, 0.15) -- ({2.85 + \TlSphpTtft*0.0084722}, 2.30);
 
 % Baseline reference line
 \draw[line width=0.7pt, draw=textdark, dotted]
-    ({2.85 + 559.6*0.025417}, 0.15) -- ({2.85 + 559.6*0.025417}, 2.30);
+    ({2.85 + \TlBaseTtft*0.0084722}, 0.15) -- ({2.85 + \TlBaseTtft*0.0084722}, 2.30);
 
-% Delta Bracket: 510.3 to 559.6 ms
+% Delta Bracket: TlSphpTtft to TlBaseTtft
 \draw[<->, line width=0.85pt, draw=specorange]
-    ({2.85 + 510.3*0.025417}, 1.70) -- node[above, font=\fontsize{5.5}{6.5}\selectfont\bfseries, text=specorange, fill=white, inner sep=0.8pt] {$\Delta = 49.3$\,ms} ({2.85 + 559.6*0.025417}, 1.70);
+    ({2.85 + \TlSphpTtft*0.0084722}, 1.23) -- ({2.85 + \TlBaseTtft*0.0084722}, 1.23);
+\node[anchor=south, font=\fontsize{5.2}{6.2}\selectfont\bfseries, text=specorange, fill=white, inner sep=0.5pt]
+    at ({2.85 + 0.5*(\TlSphpTtft + \TlBaseTtft)*0.0084722}, 1.30) {$\Delta = \TlDeltaLbl$\,ms saved};
 
 % Time Axis (Panel b)
 \draw[line width=0.6pt, draw=linegray] (2.85, 0.15) -- (18.10, 0.15);
-\foreach \t in {0, 100, 200, 300, 400, 600} {
-    \draw[line width=0.5pt, draw=textmuted] ({2.85 + \t*0.025417}, 0.15) -- ({2.85 + \t*0.025417}, 0.07);
-    \node[anchor=north, font=\fontsize{5.2}{6.2}\selectfont, text=textmuted] at ({2.85 + \t*0.025417}, 0.07) {\t};
+\foreach \t in {0, 300, 600, 900, 1200, 1500, 1800} {
+    \draw[line width=0.5pt, draw=textmuted] ({2.85 + \t*0.0084722}, 0.15) -- ({2.85 + \t*0.0084722}, 0.07);
+    \node[anchor=north, font=\fontsize{5.2}{6.2}\selectfont, text=textmuted] at ({2.85 + \t*0.0084722}, 0.07) {\t};
 }
-\node[anchor=north, font=\fontsize{5.5}{6.5}\selectfont\bfseries, text=specorange]
-    at ({2.85 + 510.3*0.025417}, 0.07) {510.3};
-\node[anchor=north, font=\fontsize{5.5}{6.5}\selectfont\bfseries, text=textdark]
-    at ({2.85 + 559.6*0.025417}, 0.07) {559.6};
+\node[anchor=south west, font=\fontsize{5.2}{6.2}\selectfont\bfseries, text=specorange]
+    at ({2.85 + (\TlSphpTtft + 8.0)*0.0084722}, 2.22) {\TlSphpTtftLbl\,ms};
+\node[anchor=south west, font=\fontsize{5.2}{6.2}\selectfont\bfseries, text=textdark]
+    at ({2.85 + (\TlBaseTtft + 8.0)*0.0084722}, 2.22) {\TlBaseTtftLbl\,ms};
 
 \end{tikzpicture}
 \end{document}
