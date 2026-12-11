@@ -84,7 +84,8 @@ W.~Kwon, Z.~Li, S.~Zhuang, Y.~Sheng, L.~Zheng, C.~H. Yu, J.~E. Gonzalez,
 
 \bibitem{yang2024gateddeltanet}
 S.~Yang, J.~Kautz, and A.~Hatamizadeh, ``Gated delta networks: Improving
-  {Mamba2} with delta rule,'' 2024.
+  {Mamba2} with delta rule,'' in \emph{International Conference on Learning
+  Representations ({ICLR})}, 2025, arXiv:2412.06464.
 
 \bibitem{qwen38hf2026}
 {Qwen Team}, ``{Qwen3.8-27B} model card,''
@@ -109,7 +110,10 @@ C.~Chen, S.~Borgeaud, G.~Irving, J.-B. Lespiau, L.~Sifre, and J.~Jumper,
 
 \bibitem{lyu2026speculation}
 Y.~Lyu, B.~Irukulapati, and J.~P. Champati, ``Speculation at a distance: Where
-  edge--cloud speculative decoding actually pays off,'' 2026.
+  edge--cloud speculative decoding actually pays off,'' in \emph{Proceedings of
+  the {ACM}/{IEEE} Symposium on Edge Computing ({SEC}) Workshop on Edge
+  Intelligence}, 2026, arXiv:2606.25091, accepted at the Edge Intelligence
+  Workshop, SEC 2026.
 
 \bibitem{zhong2024distserve}
 Y.~Zhong, S.~Liu, J.~Chen, J.~Hu, Y.~Zhu, X.~Liu, X.~Jin, and H.~Zhang,
@@ -146,7 +150,9 @@ Y.~Liu, H.~Li, Y.~Cheng, S.~Ray, Y.~Huang, Q.~Zhang, K.~Du, J.~Yao, S.~Lu,
 
 \bibitem{zhang2026edgeflow}
 M.~Zhang, J.~Cao, T.~Wu, X.~Chen, and N.~Wang, ``Efficient {KV} cache migration
-  for geo-distributed {LLM} inference in collaborative edge computing,'' 2026.
+  for geo-distributed {LLM} inference in collaborative edge computing,'' in
+  \emph{Proceedings of the {IEEE} International Conference on Distributed
+  Computing Systems ({ICDCS})}, 2026, arXiv:2610.22172.
 
 \bibitem{eccles2026mosaic}
 B.~J. Eccles, L.~Wong, and B.~Varghese, ``Mosaic: Composite projection pruning
@@ -164,8 +170,10 @@ W.~Jiang, S.~Zhang, B.~Han, J.~Wang, B.~Wang, and T.~Kraska, ``{PipeRAG}: Fast
   retrieval-augmented generation via algorithm-system co-design,'' 2024.
 
 \bibitem{jin2024ragcache}
-C.~Jin, Z.~Zhang, X.~Jiang, F.~Liu, X.~Liu, X.~Liu, and X.~Jin, ``{RAGCache}:
-  Efficient knowledge caching for retrieval-augmented generation,'' 2024.
+C.~Jin, Z.~Zhang, X.~Jiang, F.~Liu, S.~Liu, X.~Liu, and X.~Jin, ``{RAGCache}:
+  Efficient knowledge caching for retrieval-augmented generation,'' \emph{ACM
+  Transactions on Computer Systems}, pp. 1--27, 2025, published online 7
+  November 2025.
 
 \bibitem{omnia2026}
 R.~Fu, S.~Li, Y.~Xu, T.~Wu, Z.~Ma, and J.~Shi, ``Omnia: Efficient {RAG} serving
@@ -174,9 +182,13 @@ R.~Fu, S.~Li, Y.~Xu, T.~Wu, Z.~Ma, and J.~Shi, ``Omnia: Efficient {RAG} serving
   Computing ({HPDC} '26)}, 2026, pp. 165--178.
 
 \bibitem{lu2024turborag}
+\BIBentryALTinterwordspacing
 S.~Lu, H.~Wang, Y.~Rong, Z.~Chen, and Y.~Tang, ``{TurboRAG}: Accelerating
   retrieval-augmented generation with precomputed {KV} caches for chunked
-  text,'' 2024.
+  text,'' in \emph{Proceedings of the 2025 Conference on Empirical Methods in
+  Natural Language Processing ({EMNLP})}, 2025, pp. 6588--6601. [Online].
+  Available: \url{https://aclanthology.org/2025.emnlp-main.334/}
+\BIBentrySTDinterwordspacing
 
 \bibitem{yao2025cacheblend}
 J.~Yao, H.~Li, Y.~Liu, S.~Ray, Y.~Cheng, Q.~Zhang, K.~Du, S.~Lu, and J.~Jiang,
