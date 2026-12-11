@@ -1,0 +1,694 @@
+{
+  "title": "SPHP-Delta Study Report",
+  "generated_utc": "2026-11-27T17:35:03Z",
+  "total_records": 30,
+  "by_k": {
+    "5": {
+      "baseline": {
+        "n": 5,
+        "ttft_ms": {
+          "n": 5,
+          "mean": 1640.364,
+          "median": 1724.15,
+          "p95": 2094.82,
+          "ci95_lo": 1218.194,
+          "ci95_hi": 1948.262
+        },
+        "node_a_gen_ttft_ms": {
+          "n": 5,
+          "mean": 510.214,
+          "median": 530.25,
+          "p95": 571.14,
+          "ci95_lo": 444.756,
+          "ci95_hi": 561.222
+        },
+        "spec_prefill_ms": {
+          "n": 5,
+          "mean": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "ci95_lo": 0.0,
+          "ci95_hi": 0.0
+        },
+        "sparse_ms": {
+          "n": 5,
+          "mean": 158.054,
+          "median": 100.67,
+          "p95": 410.94,
+          "ci95_lo": 77.238,
+          "ci95_hi": 285.66
+        },
+        "dense_ms": {
+          "n": 5,
+          "mean": 1125.402,
+          "median": 1332.77,
+          "p95": 1517.92,
+          "ci95_lo": 674.122,
+          "ci95_hi": 1418.402
+        },
+        "prompt_tokens_mean": 537.8,
+        "cached_tokens_mean": 0.0,
+        "cache_reuse_ratio_on_prefill_mean": 0.0,
+        "abstention_rate": 0.0,
+        "gold_passage_hit_rate": 0.4,
+        "f1_vs_baseline": {
+          "n": 5,
+          "mean": 1.0,
+          "median": 1.0,
+          "p95": 1.0,
+          "ci95_lo": 1.0,
+          "ci95_hi": 1.0
+        },
+        "em_vs_baseline": {
+          "n": 5,
+          "mean": 1.0,
+          "median": 1.0,
+          "p95": 1.0,
+          "ci95_lo": 1.0,
+          "ci95_hi": 1.0
+        },
+        "delta_docs_mean": 0.0,
+        "context_docs_mean": 5.0,
+        "decode_tps_median": 40.5
+      },
+      "commit": {
+        "n": 5,
+        "ttft_ms": {
+          "n": 5,
+          "mean": 680.354,
+          "median": 583.81,
+          "p95": 1087.47,
+          "ci95_lo": 547.564,
+          "ci95_hi": 889.478
+        },
+        "node_a_gen_ttft_ms": {
+          "n": 5,
+          "mean": 360.696,
+          "median": 270.46,
+          "p95": 697.69,
+          "ci95_lo": 255.796,
+          "ci95_hi": 534.08
+        },
+        "spec_prefill_ms": {
+          "n": 5,
+          "mean": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "ci95_lo": 0.0,
+          "ci95_hi": 0.0
+        },
+        "sparse_ms": {
+          "n": 5,
+          "mean": 60.116,
+          "median": 31.71,
+          "p95": 136.56,
+          "ci95_lo": 11.438,
+          "ci95_hi": 108.794
+        },
+        "dense_ms": {
+          "n": 5,
+          "mean": 254.182,
+          "median": 244.0,
+          "p95": 326.0,
+          "ci95_lo": 226.128,
+          "ci95_hi": 293.2
+        },
+        "prompt_tokens_mean": 561.6,
+        "cached_tokens_mean": 0.0,
+        "cache_reuse_ratio_on_prefill_mean": 0.0,
+        "abstention_rate": 0.2,
+        "gold_passage_hit_rate": 0.2,
+        "f1_vs_baseline": {
+          "n": 5,
+          "mean": 0.6193,
+          "median": 0.6264,
+          "p95": 0.9261,
+          "ci95_lo": 0.4843,
+          "ci95_hi": 0.7724
+        },
+        "em_vs_baseline": {
+          "n": 5,
+          "mean": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "ci95_lo": 0.0,
+          "ci95_hi": 0.0
+        },
+        "delta_docs_mean": 0.0,
+        "context_docs_mean": 5.0,
+        "decode_tps_median": 40.11,
+        "hit_rate": 0.8,
+        "hits": {
+          "n": 4,
+          "ttft_ms": {
+            "n": 4,
+            "mean": 578.575,
+            "median": 564.66,
+            "p95": 667.5,
+            "ci95_lo": 531.495,
+            "ci95_hi": 637.0025
+          },
+          "node_a_gen_ttft_ms": {
+            "n": 4,
+            "mean": 276.4475,
+            "median": 264.23,
+            "p95": 331.31,
+            "ci95_lo": 252.01,
+            "ci95_hi": 312.9825
+          },
+          "cached_tokens_mean": 0.0,
+          "delta_docs_mean": 0.0,
+          "abstention_rate": 0.25,
+          "f1_vs_baseline": {
+            "n": 4,
+            "mean": 0.5425,
+            "median": 0.5433,
+            "p95": 0.6463,
+            "ci95_lo": 0.4487,
+            "ci95_hi": 0.6363
+          },
+          "em_vs_baseline": {
+            "n": 4,
+            "mean": 0.0,
+            "median": 0.0,
+            "p95": 0.0,
+            "ci95_lo": 0.0,
+            "ci95_hi": 0.0
+          }
+        },
+        "misses": {
+          "n": 1,
+          "ttft_ms": {
+            "n": 1,
+            "mean": 1087.47,
+            "median": 1087.47,
+            "p95": 1087.47,
+            "ci95_lo": 1087.47,
+            "ci95_hi": 1087.47
+          },
+          "wasted_prefill_ms": {
+            "n": 1,
+            "mean": 241.74,
+            "median": 241.74,
+            "p95": 241.74,
+            "ci95_lo": 241.74,
+            "ci95_hi": 241.74
+          },
+          "abstention_rate": 0.0,
+          "f1_vs_baseline": {
+            "n": 1,
+            "mean": 0.9261,
+            "median": 0.9261,
+            "p95": 0.9261,
+            "ci95_lo": 0.9261,
+            "ci95_hi": 0.9261
+          }
+        }
+      },
+      "delta": {
+        "n": 5,
+        "ttft_ms": {
+          "n": 5,
+          "mean": 1212.088,
+          "median": 1163.2,
+          "p95": 1395.15,
+          "ci95_lo": 1111.964,
+          "ci95_hi": 1326.72
+        },
+        "node_a_gen_ttft_ms": {
+          "n": 5,
+          "mean": 686.146,
+          "median": 671.08,
+          "p95": 801.19,
+          "ci95_lo": 624.08,
+          "ci95_hi": 749.146
+        },
+        "spec_prefill_ms": {
+          "n": 5,
+          "mean": 424.222,
+          "median": 511.24,
+          "p95": 576.56,
+          "ci95_lo": 213.644,
+          "ci95_hi": 550.432
+        },
+        "sparse_ms": {
+          "n": 5,
+          "mean": 58.746,
+          "median": 32.68,
+          "p95": 137.79,
+          "ci95_lo": 11.824,
+          "ci95_hi": 105.668
+        },
+        "dense_ms": {
+          "n": 5,
+          "mean": 134.94,
+          "median": 115.87,
+          "p95": 222.45,
+          "ci95_lo": 89.26,
+          "ci95_hi": 182.894
+        },
+        "prompt_tokens_mean": 692.4,
+        "cached_tokens_mean": 0.0,
+        "cache_reuse_ratio_on_prefill_mean": 0.0,
+        "abstention_rate": 0.0,
+        "gold_passage_hit_rate": 0.4,
+        "f1_vs_baseline": {
+          "n": 5,
+          "mean": 0.7445,
+          "median": 0.7515,
+          "p95": 1.0,
+          "ci95_lo": 0.6124,
+          "ci95_hi": 0.8739
+        },
+        "em_vs_baseline": {
+          "n": 5,
+          "mean": 0.2,
+          "median": 0.0,
+          "p95": 1.0,
+          "ci95_lo": 0.0,
+          "ci95_hi": 0.6
+        },
+        "delta_docs_mean": 1.4,
+        "context_docs_mean": 6.4,
+        "decode_tps_median": 40.59,
+        "hit_rate": 0.8,
+        "hits": {
+          "n": 4,
+          "ttft_ms": {
+            "n": 4,
+            "mean": 1251.86,
+            "median": 1242.435,
+            "p95": 1395.15,
+            "ci95_lo": 1145.31,
+            "ci95_hi": 1358.41
+          },
+          "node_a_gen_ttft_ms": {
+            "n": 4,
+            "mean": 674.2325,
+            "median": 646.055,
+            "p95": 801.19,
+            "ci95_lo": 612.33,
+            "ci95_hi": 756.15
+          },
+          "cached_tokens_mean": 0.0,
+          "delta_docs_mean": 1.75,
+          "abstention_rate": 0.0,
+          "f1_vs_baseline": {
+            "n": 4,
+            "mean": 0.6806,
+            "median": 0.6839,
+            "p95": 0.8091,
+            "ci95_lo": 0.5809,
+            "ci95_hi": 0.7803
+          },
+          "em_vs_baseline": {
+            "n": 4,
+            "mean": 0.0,
+            "median": 0.0,
+            "p95": 0.0,
+            "ci95_lo": 0.0,
+            "ci95_hi": 0.0
+          }
+        },
+        "misses": {
+          "n": 1,
+          "ttft_ms": {
+            "n": 1,
+            "mean": 1053.0,
+            "median": 1053.0,
+            "p95": 1053.0,
+            "ci95_lo": 1053.0,
+            "ci95_hi": 1053.0
+          },
+          "wasted_prefill_ms": {
+            "n": 1,
+            "mean": 174.29,
+            "median": 174.29,
+            "p95": 174.29,
+            "ci95_lo": 174.29,
+            "ci95_hi": 174.29
+          },
+          "abstention_rate": 0.0,
+          "f1_vs_baseline": {
+            "n": 1,
+            "mean": 1.0,
+            "median": 1.0,
+            "p95": 1.0,
+            "ci95_lo": 1.0,
+            "ci95_hi": 1.0
+          }
+        }
+      }
+    },
+    "15": {
+      "baseline": {
+        "n": 5,
+        "ttft_ms": {
+          "n": 5,
+          "mean": 1601.364,
+          "median": 1594.31,
+          "p95": 1728.04,
+          "ci95_lo": 1539.282,
+          "ci95_hi": 1667.838
+        },
+        "node_a_gen_ttft_ms": {
+          "n": 5,
+          "mean": 1332.234,
+          "median": 1318.98,
+          "p95": 1472.97,
+          "ci95_lo": 1252.68,
+          "ci95_hi": 1409.482
+        },
+        "spec_prefill_ms": {
+          "n": 5,
+          "mean": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "ci95_lo": 0.0,
+          "ci95_hi": 0.0
+        },
+        "sparse_ms": {
+          "n": 5,
+          "mean": 76.204,
+          "median": 48.52,
+          "p95": 164.72,
+          "ci95_lo": 23.384,
+          "ci95_hi": 129.024
+        },
+        "dense_ms": {
+          "n": 5,
+          "mean": 264.384,
+          "median": 251.37,
+          "p95": 304.03,
+          "ci95_lo": 248.55,
+          "ci95_hi": 286.056
+        },
+        "prompt_tokens_mean": 1455.2,
+        "cached_tokens_mean": 0.0,
+        "cache_reuse_ratio_on_prefill_mean": 0.0,
+        "abstention_rate": 0.2,
+        "gold_passage_hit_rate": 0.4,
+        "f1_vs_baseline": {
+          "n": 5,
+          "mean": 1.0,
+          "median": 1.0,
+          "p95": 1.0,
+          "ci95_lo": 1.0,
+          "ci95_hi": 1.0
+        },
+        "em_vs_baseline": {
+          "n": 5,
+          "mean": 1.0,
+          "median": 1.0,
+          "p95": 1.0,
+          "ci95_lo": 1.0,
+          "ci95_hi": 1.0
+        },
+        "delta_docs_mean": 0.0,
+        "context_docs_mean": 15.0,
+        "decode_tps_median": 40.04
+      },
+      "commit": {
+        "n": 5,
+        "ttft_ms": {
+          "n": 5,
+          "mean": 1811.406,
+          "median": 1409.99,
+          "p95": 2939.57,
+          "ci95_lo": 1378.114,
+          "ci95_hi": 2425.562
+        },
+        "node_a_gen_ttft_ms": {
+          "n": 5,
+          "mean": 1515.65,
+          "median": 1088.93,
+          "p95": 2698.83,
+          "ci95_lo": 1058.262,
+          "ci95_hi": 2160.962
+        },
+        "spec_prefill_ms": {
+          "n": 5,
+          "mean": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "ci95_lo": 0.0,
+          "ci95_hi": 0.0
+        },
+        "sparse_ms": {
+          "n": 5,
+          "mean": 62.3,
+          "median": 36.69,
+          "p95": 139.89,
+          "ci95_lo": 12.642,
+          "ci95_hi": 111.958
+        },
+        "dense_ms": {
+          "n": 5,
+          "mean": 227.148,
+          "median": 232.28,
+          "p95": 245.59,
+          "ci95_lo": 207.126,
+          "ci95_hi": 241.152
+        },
+        "prompt_tokens_mean": 1416.2,
+        "cached_tokens_mean": 0.0,
+        "cache_reuse_ratio_on_prefill_mean": 0.0,
+        "abstention_rate": 0.4,
+        "gold_passage_hit_rate": 0.4,
+        "f1_vs_baseline": {
+          "n": 5,
+          "mean": 0.712,
+          "median": 0.6848,
+          "p95": 0.8379,
+          "ci95_lo": 0.6338,
+          "ci95_hi": 0.7902
+        },
+        "em_vs_baseline": {
+          "n": 5,
+          "mean": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "ci95_lo": 0.0,
+          "ci95_hi": 0.0
+        },
+        "delta_docs_mean": 0.0,
+        "context_docs_mean": 15.0,
+        "decode_tps_median": 40.04,
+        "hit_rate": 0.6,
+        "hits": {
+          "n": 3,
+          "ttft_ms": {
+            "n": 3,
+            "mean": 1383.4267,
+            "median": 1398.37,
+            "p95": 1409.99,
+            "ci95_lo": 1341.92,
+            "ci95_hi": 1409.99
+          },
+          "node_a_gen_ttft_ms": {
+            "n": 3,
+            "mean": 1063.3733,
+            "median": 1082.17,
+            "p95": 1088.93,
+            "ci95_lo": 1019.02,
+            "ci95_hi": 1088.93
+          },
+          "cached_tokens_mean": 0.0,
+          "delta_docs_mean": 0.0,
+          "abstention_rate": 0.3333,
+          "f1_vs_baseline": {
+            "n": 3,
+            "mean": 0.6423,
+            "median": 0.6407,
+            "p95": 0.6848,
+            "ci95_lo": 0.6015,
+            "ci95_hi": 0.6848
+          },
+          "em_vs_baseline": {
+            "n": 3,
+            "mean": 0.0,
+            "median": 0.0,
+            "p95": 0.0,
+            "ci95_lo": 0.0,
+            "ci95_hi": 0.0
+          }
+        },
+        "misses": {
+          "n": 2,
+          "ttft_ms": {
+            "n": 2,
+            "mean": 2453.375,
+            "median": 2453.375,
+            "p95": 2939.57,
+            "ci95_lo": 1967.18,
+            "ci95_hi": 2939.57
+          },
+          "wasted_prefill_ms": {
+            "n": 2,
+            "mean": 227.35,
+            "median": 227.35,
+            "p95": 229.71,
+            "ci95_lo": 224.99,
+            "ci95_hi": 229.71
+          },
+          "abstention_rate": 0.5,
+          "f1_vs_baseline": {
+            "n": 2,
+            "mean": 0.8165,
+            "median": 0.8165,
+            "p95": 0.8379,
+            "ci95_lo": 0.7952,
+            "ci95_hi": 0.8379
+          }
+        }
+      },
+      "delta": {
+        "n": 5,
+        "ttft_ms": {
+          "n": 5,
+          "mean": 2487.548,
+          "median": 2530.13,
+          "p95": 2937.44,
+          "ci95_lo": 2202.446,
+          "ci95_hi": 2758.712
+        },
+        "node_a_gen_ttft_ms": {
+          "n": 5,
+          "mean": 1565.698,
+          "median": 1177.37,
+          "p95": 2700.86,
+          "ci95_lo": 1131.09,
+          "ci95_hi": 2180.578
+        },
+        "spec_prefill_ms": {
+          "n": 5,
+          "mean": 769.492,
+          "median": 1248.75,
+          "p95": 1343.49,
+          "ci95_lo": 249.75,
+          "ci95_hi": 1289.234
+        },
+        "sparse_ms": {
+          "n": 5,
+          "mean": 55.282,
+          "median": 36.5,
+          "p95": 125.35,
+          "ci95_lo": 13.268,
+          "ci95_hi": 97.296
+        },
+        "dense_ms": {
+          "n": 5,
+          "mean": 215.448,
+          "median": 223.33,
+          "p95": 315.59,
+          "ci95_lo": 160.362,
+          "ci95_hi": 272.26
+        },
+        "prompt_tokens_mean": 1788.8,
+        "cached_tokens_mean": 489.6,
+        "cache_reuse_ratio_on_prefill_mean": 0.586,
+        "abstention_rate": 0.2,
+        "gold_passage_hit_rate": 0.4,
+        "f1_vs_baseline": {
+          "n": 5,
+          "mean": 0.7754,
+          "median": 0.7489,
+          "p95": 0.9601,
+          "ci95_lo": 0.6968,
+          "ci95_hi": 0.8756
+        },
+        "em_vs_baseline": {
+          "n": 5,
+          "mean": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "ci95_lo": 0.0,
+          "ci95_hi": 0.0
+        },
+        "delta_docs_mean": 4.0,
+        "context_docs_mean": 19.0,
+        "decode_tps_median": 39.59,
+        "hit_rate": 0.6,
+        "hits": {
+          "n": 3,
+          "ttft_ms": {
+            "n": 3,
+            "mean": 2505.4367,
+            "median": 2530.13,
+            "p95": 2535.07,
+            "ci95_lo": 2451.11,
+            "ci95_hi": 2535.07
+          },
+          "node_a_gen_ttft_ms": {
+            "n": 3,
+            "mean": 1138.8033,
+            "median": 1149.95,
+            "p95": 1177.37,
+            "ci95_lo": 1089.09,
+            "ci95_hi": 1177.37
+          },
+          "cached_tokens_mean": 816.0,
+          "delta_docs_mean": 6.667,
+          "abstention_rate": 0.0,
+          "f1_vs_baseline": {
+            "n": 3,
+            "mean": 0.7227,
+            "median": 0.7059,
+            "p95": 0.8018,
+            "ci95_lo": 0.6605,
+            "ci95_hi": 0.8018
+          },
+          "em_vs_baseline": {
+            "n": 3,
+            "mean": 0.0,
+            "median": 0.0,
+            "p95": 0.0,
+            "ci95_lo": 0.0,
+            "ci95_hi": 0.0
+          }
+        },
+        "misses": {
+          "n": 2,
+          "ttft_ms": {
+            "n": 2,
+            "mean": 2460.715,
+            "median": 2460.715,
+            "p95": 2937.44,
+            "ci95_lo": 1983.99,
+            "ci95_hi": 2937.44
+          },
+          "wasted_prefill_ms": {
+            "n": 2,
+            "mean": 220.9,
+            "median": 220.9,
+            "p95": 221.57,
+            "ci95_lo": 220.23,
+            "ci95_hi": 221.57
+          },
+          "abstention_rate": 0.5,
+          "f1_vs_baseline": {
+            "n": 2,
+            "mean": 0.8545,
+            "median": 0.8545,
+            "p95": 0.9601,
+            "ci95_lo": 0.7489,
+            "ci95_hi": 0.9601
+          }
+        }
+      }
+    }
+  },
+  "provenance": {
+    "part": "canary",
+    "gateway": "http://127.0.0.1:8000",
+    "node_a_health": "http://10.8.0.1:8001/health",
+    "seed": 42,
+    "limit_per_arm": 5,
+    "offset": 0,
+    "repeats": 1,
+    "disjoint_arms": false,
+    "temperature": 0.0,
+    "vllm_metrics_before": null,
+    "vllm_metrics_after": null
+  }
+}
