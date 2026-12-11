@@ -80,89 +80,44 @@ CROSSOVER_COLD_FILE = _HERE / "results" / "crossover_analysis_cold.json"
 REFIT_FILE = _HERE / "results" / "costmodel_refit_v2_20261013.json"
 LIVE_QUALITY_FILE = _HERE / "results" / "live_retrieval_quality.json"
 FIG_DIR = PROJECT_ROOT / "paper" / "figures"
+JOURNAL_FIG_DIR = PROJECT_ROOT / "paper_journal" / "figures"
 
 sys.path.insert(0, str(_HERE))
 from cost_model import PlacementCostModel  # noqa: E402
 import figstyle  # noqa: E402
 
-# ---------------------------------------------------------------------------
-# Palette (validated: dataviz six-checks, light surface #ffffff)
-# ---------------------------------------------------------------------------
-PALETTE = {
-    "blue":    "#2a78d6",   # slot 1
-    "orange":  "#eb6834",   # slot 2
-    "aqua":    "#1baf7a",   # slot 3
-    "yellow":  "#eda100",   # slot 4
-    "magenta": "#e87ba4",   # slot 5
-    "green":   "#008300",   # slot 6
-    "violet":  "#4a3aa7",   # slot 7
-    "red":     "#e34948",   # slot 8
-}
-INK = {
-    "primary":   "#0b0b0b",
-    "secondary": "#52514e",
-    "muted":     "#898781",
-    "grid":      "#e1e0d9",
-    "axis":      "#c3c2b7",
-}
+figstyle.setup()
 
-# Variant/topology entities (fixed across all figures).
-C_P2 = PALETTE["blue"]
-C_SPHP = PALETTE["orange"]
-C_P3 = PALETTE["aqua"]
-C_P0 = PALETTE["yellow"]
+# Variant/topology entities (fixed across all figures via figstyle).
+C_P2 = figstyle.BLUE
+C_SPHP = figstyle.ORANGE
+C_P3 = figstyle.AQUA
+C_P0 = figstyle.YELLOW
 
 # Pipeline-stage entities (fixed across all figures).
-C_SPARSE = PALETTE["blue"]
-C_DENSE = PALETTE["orange"]
-C_FUSION = PALETTE["aqua"]
-C_PREFILL = PALETTE["violet"]
-C_DECODE = PALETTE["magenta"]
-C_WAN = INK["muted"]        # transport is chrome, not a data series
+C_SPARSE = figstyle.BLUE
+C_DENSE = figstyle.ORANGE
+C_FUSION = figstyle.AQUA
+C_PREFILL = figstyle.TINTS["blue"]
+C_DECODE = figstyle.MAGENTA
+C_WAN = figstyle.INK_MUTED        # transport is chrome, not a data series
 
 # Retrieval-quality modes (fixed across all figures).
 C_MODE_SPARSE, C_MODE_DENSE, C_MODE_HYBRID = C_SPARSE, C_DENSE, C_FUSION
 
-rcParams.update({
-    "font.family": "sans-serif",
-    "font.sans-serif": ["DejaVu Sans", "Helvetica", "Arial"],
-    "font.size": 8,
-    "axes.titlesize": 9,
-    "axes.labelsize": 8,
-    "xtick.labelsize": 8,
-    "ytick.labelsize": 8,
-    "legend.fontsize": 8,
-    "axes.linewidth": 0.8,
-    "axes.edgecolor": INK["axis"],
-    "axes.labelcolor": INK["primary"],
-    "xtick.color": INK["secondary"],
-    "ytick.color": INK["secondary"],
-    "text.color": INK["primary"],
-    "axes.titlelocation": "left",
-    "lines.linewidth": 1.6,
-    "lines.markersize": 5,
-    "figure.dpi": 150,
-    "savefig.dpi": 300,
-    "pdf.fonttype": 42,          # TrueType -> editable text in vector PDF
-    "ps.fonttype": 42,
-    "axes.grid": True,
-    "grid.linewidth": 0.5,
-    "grid.color": INK["grid"],
-    "grid.alpha": 1.0,
-    "axes.spines.top": False,
-    "axes.spines.right": False,
-})
-
 # Print widths (inches): \columnwidth = 3.5, \textwidth = 7.16.
-COL_W = 3.5
-FULL_W = 7.16
+COL_W = figstyle.COL_W
+FULL_W = figstyle.FULL_W
 
 
 def _save(fig: plt.Figure, name: str) -> Path:
-    """Save a figure as a vector PDF with no clipped text."""
+    """Save a vector PDF to both paper/figures/ and paper_journal/figures/."""
+    import shutil
     out = FIG_DIR / name
     fig.savefig(out, format="pdf", bbox_inches="tight")
     plt.close(fig)
+    JOURNAL_FIG_DIR.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(out, JOURNAL_FIG_DIR / name)
     return out
 
 
@@ -551,8 +506,7 @@ def _fig4_stage_breakdown(campaign: list[dict]) -> Path:
                 if r.get("variant") == "baseline"
                 and (r.get("repeat_index", 0) == 0) == (state == "cold")]
         stages = {"Retrieval": [],
-                  "Fusion": [],
-                  "Prefill": []}
+                  "Hydrate + WAN + Prefill": []}
         for t in tiers_all:
             tr = [r for r in recs if float(r["rtt_ms"]) == t]
             sparse = float(np.mean([r["sparse_ms"] for r in tr]))
@@ -560,26 +514,26 @@ def _fig4_stage_breakdown(campaign: list[dict]) -> Path:
             fusion = float(np.mean([r["fusion_ms"] for r in tr]))
             ttft = float(np.mean([r["ttft_ms"] for r in tr]))
             stages["Retrieval"].append(max(sparse, dense))
-            stages["Fusion"].append(fusion)
-            stages["Prefill"].append(max(ttft - max(sparse, dense) - fusion, 0.0))
+            stages["Hydrate + WAN + Prefill"].append(max(ttft - max(sparse, dense) - fusion, 0.0))
 
         segments = [
-            (figstyle.CATEGORICAL[0], "/"),
-            (figstyle.CATEGORICAL[2], ""),
-            (figstyle.CATEGORICAL[6], "\\"),
+            (figstyle.BLUE, None),
+            (figstyle.TINTS["blue"], "///"),
         ]
         x = np.arange(len(tiers_all))
         width = 0.52
         bottom = np.zeros(len(tiers_all))
         for (label, vals), (color, hatch) in zip(stages.items(), segments):
             vals = np.array(vals)
-            ax.bar(x, vals, width, bottom=bottom, color=color, hatch=hatch,
-                   edgecolor="white", linewidth=0.8, label=label)
+            ax.bar(x, vals, width, bottom=bottom, label=label,
+                   **figstyle.bar_style(color, hatch))
             bottom += vals
 
-        ax.set_ylabel("TTFT (ms)", fontsize=7.5)
-        ax.set_title(title, loc="left", fontsize=8, color=figstyle.INK)
+        ax.set_ylabel("TTFT (ms)")
+        figstyle.panel_title(ax, title)
         ax.set_ylim(0, bottom.max() * 1.15)
+        if state == "cold":
+            ax.set_yticks([0, 500, 1000, 1500])
         figstyle.despine(ax)
         figstyle.grid(ax)
 
@@ -589,7 +543,7 @@ def _fig4_stage_breakdown(campaign: list[dict]) -> Path:
 
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 1.02),
-               ncol=3, frameon=False, fontsize=7.5)
+               ncol=2, frameon=False, fontsize=6.8)
 
     plt.tight_layout(rect=[0, 0, 1, 0.94])
     return _save(fig, "fig4_stage_breakdown.pdf")
@@ -610,11 +564,10 @@ def fig5_ttft_vs_rtt(campaign: list[dict]) -> Path:
 
 
 def _fig5_ttft_vs_rtt(campaign: list[dict]) -> Path:
-    # Enhanced large prominence plot as requested by PI (stacked 2x1 with generous height)
-    fig, axes = plt.subplots(2, 1, figsize=(COL_W, 3.15), sharex=True)
+    fig, axes = plt.subplots(2, 1, figsize=(COL_W, 2.55), sharex=True)
 
-    for ax, (state, title) in zip(axes, [("cold", "(a) Cold-Prefix State (Initial Load, Repeat 0)"),
-                                         ("warm", "(b) Warm Steady-State (Warmed Cache, Repeats 1+)")]):
+    for ax, (state, title) in zip(axes, [("cold", "(a) Cold-prefix stratum"),
+                                         ("warm", "(b) Warm steady state")]):
         recs = [r for r in campaign
                 if (r.get("repeat_index", 0) == 0) == (state == "cold")]
         tiers, base_vals = _tier_means([r for r in recs if r.get("variant") == "baseline"])
@@ -630,34 +583,25 @@ def _fig5_ttft_vs_rtt(campaign: list[dict]) -> Path:
         ax.errorbar(tiers, base_mean,
                     yerr=[[m - c[0] for m, c in zip(base_mean, base_ci)],
                           [c[1] - m for m, c in zip(base_mean, base_ci)]],
-                    marker=mk_base, markersize=5.2, linestyle=ls_base, linewidth=1.3,
-                    color=c_base, capsize=3.0, capthick=1.0, label="P2 baseline")
+                    marker=mk_base, markersize=4.8, linestyle=ls_base, linewidth=1.4,
+                    color=c_base, capsize=2.8, capthick=0.9, label="P2 baseline")
         ax.errorbar(tiers, sphp_mean,
                     yerr=[[m - c[0] for m, c in zip(sphp_mean, sphp_ci)],
                           [c[1] - m for m, c in zip(sphp_mean, sphp_ci)]],
-                    marker=mk_sphp, markersize=5.2, linestyle=ls_sphp, linewidth=1.3,
-                    color=c_sphp, capsize=3.0, capthick=1.0, label="P2-SPHP")
+                    marker=mk_sphp, markersize=4.8, linestyle=ls_sphp, linewidth=1.4,
+                    color=c_sphp, capsize=2.8, capthick=0.9, label="P2-SPHP")
 
-        lo, hi, rel = boot_ci_rel(
-            [r["ttft_ms"] for r in recs if r.get("variant") == "sphp"],
-            [r["ttft_ms"] for r in recs if r.get("variant") == "baseline"])
-        ax.annotate(f"Mean $\\Delta$: {rel:+.1f}% [{lo:+.1f}, {hi:+.1f}]",
-                    xy=(0.32, 0.09), xycoords="axes fraction",
-                    fontsize=7.2, color=figstyle.INK_SECONDARY,
-                    bbox=dict(boxstyle="round,pad=0.2", facecolor="white", edgecolor=figstyle.INK_MUTED, linewidth=0.4, alpha=0.95))
-
-        ax.set_ylabel("TTFT (ms)", fontsize=7.8)
-        ax.set_title(title, loc="left", fontsize=8.0, fontweight="bold", color=figstyle.INK)
+        ax.set_ylabel("TTFT (ms)")
+        figstyle.panel_title(ax, title)
         figstyle.despine(ax)
         figstyle.grid(ax)
 
     axes[1].set_xticks(tiers)
-    axes[1].set_xlabel("WAN RTT (ms)", fontsize=8.0)
+    axes[1].set_xlabel("WAN RTT (ms)")
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 1.01),
-               ncol=2, frameon=True, facecolor="white", edgecolor=figstyle.INK_MUTED,
-               fontsize=7.5)
-    plt.tight_layout(rect=[0, 0, 1, 0.96])
+               ncol=2, frameon=False, fontsize=6.8)
+    plt.tight_layout(rect=[0, 0, 1, 0.95])
     return _save(fig, "fig5_ttft_vs_rtt.pdf")
 
 
@@ -678,7 +622,7 @@ def fig6_crossover_map(model_warm: PlacementCostModel,
 
 def _fig6_crossover_map(model_warm: PlacementCostModel,
                         model_cold: PlacementCostModel) -> Path:
-    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(FULL_W, 2.2))
+    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(FULL_W, 1.78))
 
     # Series slots (figstyle): P2 = slot 0 (BLUE solid o),
     # P2-SPHP = slot 1 (ORANGE dashed s), P3 = slot 2 (AQUA dotted ^).
@@ -710,10 +654,11 @@ def _fig6_crossover_map(model_warm: PlacementCostModel,
     ax_a.yaxis.set_minor_formatter(NullFormatter())
     ax_a.set_ylim(450, 2000)
     ax_a.set_xlabel("WAN RTT (ms)")
-    ax_a.set_ylabel("Modelled TTFT (ms)")
+    ax_a.set_ylabel("Modeled TTFT (ms)")
     ax_a.set_title("(a) TTFT vs. RTT (BW = 100 Mbps)", loc="left", fontsize=8,
                    color=figstyle.INK)
-    ax_a.legend(loc="center right", frameon=False, fontsize=7)
+    ax_a.legend(loc="center right", bbox_to_anchor=(1.0, 0.54), ncol=2,
+                frameon=False, fontsize=6.4, columnspacing=0.8, handletextpad=0.35)
     figstyle.despine(ax_a)
     figstyle.grid(ax_a)
 
@@ -733,17 +678,18 @@ def _fig6_crossover_map(model_warm: PlacementCostModel,
     ax_b.set_xticks([0.5, 1, 2, 5, 10, 100, 1000])
     ax_b.set_xticklabels(["0.5", "1", "2", "5", "10", "100", "1000"])
     ax_b.set_xlabel("Bandwidth (Mbps)")
-    ax_b.set_ylabel("Modelled TTFT (ms)")
+    ax_b.set_ylabel("Modeled TTFT (ms)")
     ax_b.set_title("(b) TTFT vs. bandwidth (RTT = 80 ms, warm)", loc="left",
                    fontsize=8, color=figstyle.INK)
     ax_b.legend(loc="center right", frameon=False, fontsize=7)
     ax_b.annotate("P3 serialization penalty\n(6 KB hydrated text)",
                   xy=(1.15, model_warm.predict_ttft_p3(80.0, 1.15)),
-                  xytext=(6.0, 690.0), fontsize=8, color=figstyle.INK_SECONDARY,
+                  xytext=(6.0, 682.0), fontsize=7.0, color=figstyle.INK_SECONDARY,
                   arrowprops=dict(arrowstyle="->", color=figstyle.INK_SECONDARY,
                                   lw=0.8))
     figstyle.despine(ax_b)
     figstyle.grid(ax_b)
+    plt.tight_layout()
 
     return _save(fig, "fig6_crossover_map.pdf")
 
@@ -819,14 +765,8 @@ def fig8_cost_model_parity(campaign: list[dict]) -> Path:
 
 
 def _fig8_cost_model_parity(campaign: list[dict]) -> Path:
-    val = load_refit()["per_term"]["params"]["new"]
+    fig, ax = plt.subplots(figsize=(COL_W, 2.55))
 
-    fig, ax = plt.subplots(figsize=(COL_W, 3.3))
-
-    # Four data series (arm x state). Arm carries the categorical slot color
-    # (P2 = slot 0 BLUE, P2-SPHP = slot 1 ORANGE); state is carried by the
-    # marker shape plus fill (cold = filled circle, warm = hollow diamond)
-    # so the four points stay separable in grayscale without hue alone.
     arm_colors = {"P2": figstyle.CATEGORICAL[0],
                   "P2-SPHP": figstyle.CATEGORICAL[1]}
 
@@ -850,11 +790,7 @@ def _fig8_cost_model_parity(campaign: list[dict]) -> Path:
                        edgecolor=color, linewidth=1.2, s=34,
                        zorder=3, label=label)
 
-    # Frame the re-baselined regime points (observed tier means ≈ 490–1720 ms):
-    # old 09-18 data sat near 3.5 s, so the axis shrank with the re-baseline.
-    # Perfect-prediction diagonal in muted ink; the +/-10% band edges in the
-    # baseline tone (chrome, not a data series).
-    lim_lo, lim_hi = 400.0, 1800.0
+    lim_lo, lim_hi = 400.0, 1850.0
     xs = np.linspace(lim_lo, lim_hi, 2)
     ax.plot(xs, xs, color=figstyle.INK_MUTED, linestyle="--", linewidth=1.0,
             label="y = x")
@@ -862,24 +798,324 @@ def _fig8_cost_model_parity(campaign: list[dict]) -> Path:
             label="±10%")
     ax.plot(xs, 1.1 * xs, color=figstyle.BASELINE, linestyle="-", linewidth=0.8)
     ax.set_xlim(lim_lo, lim_hi)
-    # Refit regime-LOTO MAPE on the re-baseline (regime_mape_pct per state/arm
-    # in costmodel_refit_v2_20261013.json with adopted credit Cc = 64 ms).
-    ax.text(0.03, 0.97,
-            f"regime MAPE (LOTO, adopted refit)\n"
-            f"P2 2.1% cold / 4.1% warm\n"
-            f"SPHP 6.4% cold / 4.4% warm",
-            transform=ax.transAxes, va="top", ha="left", fontsize=6.8,
-            color=figstyle.INK_SECONDARY,
-            bbox=dict(boxstyle="round,pad=0.3", fc="white",
-                      ec=figstyle.BASELINE, alpha=0.9))
+    ax.set_ylim(lim_lo, lim_hi)
+    ax.set_aspect("equal", adjustable="box")
 
     ax.set_xlabel("Observed tier-mean TTFT (ms)")
     ax.set_ylabel("Predicted tier-mean TTFT (ms)")
-    ax.legend(loc="lower right", frameon=False, fontsize=6.2)
+    ax.legend(loc="upper left", frameon=False, fontsize=6.4)
     figstyle.despine(ax)
     figstyle.grid(ax)
+    plt.tight_layout()
 
     return _save(fig, "fig8_cost_model_parity.pdf")
+
+
+# ---------------------------------------------------------------------------
+# Fig 8b -- Unified Cost-Model Parity (a) + Bandwidth Crossover (b)
+# ---------------------------------------------------------------------------
+def fig8_model_validation_bw(campaign: list[dict], model_warm: PlacementCostModel) -> Path:
+    saved_rc = dict(rcParams)
+    figstyle.setup()
+    try:
+        return _fig8_model_validation_bw(campaign, model_warm)
+    finally:
+        rcParams.update(saved_rc)
+
+
+def _fig8_model_validation_bw(campaign: list[dict], model_warm: PlacementCostModel) -> Path:
+    fig, (ax_a, ax_b) = plt.subplots(
+        1, 2, figsize=(FULL_W, 1.78),
+        gridspec_kw={"width_ratios": [1.0, 1.32], "wspace": 0.28},
+        constrained_layout=True,
+    )
+
+    # Panel (a): Tier-mean parity
+    arm_colors = {"P2": figstyle.CATEGORICAL[0], "P2-SPHP": figstyle.CATEGORICAL[1]}
+    for state, marker, fill in (("cold", "o", True), ("warm", "D", False)):
+        recs = [r for r in campaign if (r.get("repeat_index", 0) == 0) == (state == "cold")]
+        model = model_from_refit(state)
+        for variant, pred_fn, arm, label in (
+            ("baseline", lambda r: model.predict_ttft_p2(float(r["rtt_ms"])), "P2", f"P2 ({state})"),
+            ("sphp", lambda r: model.predict_ttft_p2_sphp(float(r["rtt_ms"])), "P2-SPHP", f"P2-SPHP ({state})"),
+        ):
+            color = arm_colors[arm]
+            vrecs = [r for r in recs if r.get("variant") == variant]
+            tiers, vals = _tier_means(vrecs)
+            pred = [pred_fn({"rtt_ms": t}) for t in tiers]
+            obs = [float(np.mean(v)) for v in vals]
+            ax_a.scatter(obs, pred, marker=marker,
+                         facecolor=color if fill else "white",
+                         edgecolor=color, linewidth=1.2, s=30,
+                         zorder=3, label=label)
+
+    lim_lo, lim_hi = 400.0, 1850.0
+    xs = np.linspace(lim_lo, lim_hi, 2)
+    ax_a.plot(xs, xs, color=figstyle.INK_MUTED, linestyle="--", linewidth=1.0, label="y = x")
+    ax_a.plot(xs, 0.9 * xs, color=figstyle.BASELINE, linestyle="-", linewidth=0.8, label="±10%")
+    ax_a.plot(xs, 1.1 * xs, color=figstyle.BASELINE, linestyle="-", linewidth=0.8)
+    ax_a.set_xlim(lim_lo, lim_hi)
+    ax_a.set_ylim(lim_lo, lim_hi)
+    ax_a.set_aspect("equal", adjustable="box")
+    ax_a.set_xlabel("Observed tier-mean TTFT (ms)")
+    ax_a.set_ylabel("Predicted tier-mean TTFT (ms)")
+    figstyle.panel_title(ax_a, "(a) Leave-one-tier-out parity")
+    ax_a.legend(loc="upper left", frameon=False, fontsize=6.2)
+    with open(_HERE / "results" / "rp2_production_port_20261014.json", "r", encoding="utf-8") as f:
+        _rp2_loto = json.load(f)["new_20261013"]["states"]
+    _p2_c = _rp2_loto["cold"]["loto"]["production"]["P2_current_mape"]
+    _p2_w = _rp2_loto["warm"]["loto"]["production"]["P2_current_mape"]
+    _sp_c = _rp2_loto["cold"]["loto"]["production"]["SPHP_adopted_mape"]
+    _sp_w = _rp2_loto["warm"]["loto"]["production"]["SPHP_adopted_mape"]
+    ax_a.text(1810, 440,
+              f"LOTO MAPE\nP2: {_p2_c:.1f}% / {_p2_w:.1f}%\nSPHP: {_sp_c:.1f}% / {_sp_w:.1f}%",
+              ha="right", va="bottom", fontsize=5.8, color=figstyle.INK_SECONDARY,
+              bbox=dict(boxstyle="round,pad=0.25", fc=figstyle.SURFACE, ec=figstyle.BASELINE, lw=0.6))
+    figstyle.despine(ax_a)
+    figstyle.grid(ax_a)
+
+    # Panel (b): TTFT vs bandwidth at 80 ms RTT (warm)
+    (c_p2, ls_p2, mk_p2) = figstyle.series_style(0)
+    (c_sphp, ls_sphp, mk_sphp) = figstyle.series_style(1)
+    (c_p3, ls_p3, mk_p3) = figstyle.series_style(2)
+    bws = np.logspace(np.log10(0.5), np.log10(1000), 80)
+    ax_b.plot(bws, [model_warm.predict_ttft_p2(80.0, b) for b in bws],
+              color=c_p2, linestyle=ls_p2, marker=mk_p2, markevery=20, label="P2")
+    ax_b.plot(bws, [model_warm.predict_ttft_p2_sphp(80.0, b) for b in bws],
+              color=c_sphp, linestyle=ls_sphp, marker=mk_sphp, markevery=20, label="P2-SPHP")
+    ax_b.plot(bws, [model_warm.predict_ttft_p3(80.0, b) for b in bws],
+              color=c_p3, linestyle=ls_p3, marker=mk_p3, markevery=20, label="P3 (hydrated text)")
+    ax_b.set_xscale("log")
+    ax_b.set_xlim(0.5, 1000)
+    ax_b.set_xticks([0.5, 1, 2, 5, 10, 100, 1000])
+    ax_b.set_xticklabels(["0.5", "1", "2", "5", "10", "100", "1000"])
+    ax_b.set_xlabel("Bandwidth (Mbps)")
+    ax_b.set_ylabel("Modeled TTFT (ms)")
+    figstyle.panel_title(ax_b, "(b) Serialization sensitivity (RTT = 80 ms, warm)")
+    ax_b.legend(loc="center right", frameon=False, fontsize=6.6)
+    ax_b.annotate("P3 serialization penalty\n(6 KB hydrated text)",
+                  xy=(1.15, model_warm.predict_ttft_p3(80.0, 1.15)),
+                  xytext=(6.0, 680.0), fontsize=6.5, color=figstyle.INK_SECONDARY,
+                  arrowprops=dict(arrowstyle="->", color=figstyle.INK_SECONDARY, lw=0.8))
+    figstyle.despine(ax_b)
+    figstyle.grid(ax_b)
+
+    return _save(fig, "fig8_model_validation_bw.pdf")
+
+
+# ---------------------------------------------------------------------------
+# Fig 9 -- Three-node RTT tiering, public WAN, and 27-cell loss matrix
+# ---------------------------------------------------------------------------
+def fig9_three_node_eval() -> Path:
+    saved_rc = dict(rcParams)
+    figstyle.setup()
+    try:
+        return _fig9_three_node_eval()
+    finally:
+        rcParams.update(saved_rc)
+
+
+def _fig9_three_node_eval() -> Path:
+    cdir = PROJECT_ROOT / "experiments" / "bench" / "campaigns"
+
+    # (a) Cold TTFT: 3-Node Matrix + Unshaped Public WAN (with 95% bootstrap CIs)
+    cm2_recs = []
+    with open(cdir / "campaign_20261020T172432Z.jsonl", "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if line:
+                cm2_recs.append(json.loads(line))
+    pub_recs = []
+    with open(cdir / "campaign_20261021T132549Z.jsonl", "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if line:
+                pub_recs.append(json.loads(line))
+
+    labels_a = ["3N\nB=15", "3N\nB=40", "3N\nB=80", "2N\nPublic", "3N\nPublic"]
+    p2_vals, sphp_vals = [], []
+    p2_err_lo, p2_err_hi, sphp_err_lo, sphp_err_hi = [], [], [], []
+    for b_rtt in (15, 40, 80):
+        b_c = [r["ttft_ms"] for r in cm2_recs if r["rtt_ms"] == b_rtt and r["variant"] == "baseline" and r["repeat_index"] == 0]
+        s_c = [r["ttft_ms"] for r in cm2_recs if r["rtt_ms"] == b_rtt and r["variant"] == "sphp" and r["repeat_index"] == 0]
+        bm, sm = float(np.mean(b_c)), float(np.mean(s_c))
+        blo, bhi = boot_ci(b_c)
+        slo, shi = boot_ci(s_c)
+        p2_vals.append(bm); p2_err_lo.append(bm - blo); p2_err_hi.append(bhi - bm)
+        sphp_vals.append(sm); sphp_err_lo.append(sm - slo); sphp_err_hi.append(shi - sm)
+    for cell_key in ("2-node", "3-node"):
+        b_c = [r["ttft_ms"] for r in pub_recs if r.get("cell") == cell_key and r.get("variant") == "baseline" and not r.get("is_warmup") and r.get("repeat_index", 0) == 0]
+        s_c = [r["ttft_ms"] for r in pub_recs if r.get("cell") == cell_key and r.get("variant") == "sphp" and not r.get("is_warmup") and r.get("repeat_index", 0) == 0]
+        bm, sm = float(np.mean(b_c)), float(np.mean(s_c))
+        blo, bhi = boot_ci(b_c)
+        slo, shi = boot_ci(s_c)
+        p2_vals.append(bm); p2_err_lo.append(bm - blo); p2_err_hi.append(bhi - bm)
+        sphp_vals.append(sm); sphp_err_lo.append(sm - slo); sphp_err_hi.append(shi - sm)
+
+    # (b) 27-cell 3-node loss matrix (% TTFT reduction)
+    with open(cdir / "summary_20261021T135808Z.json", "r", encoding="utf-8") as f:
+        stress = json.load(f)["summary"]
+    by_cell: dict[tuple[int, float, float], dict[str, float]] = {}
+    for r in stress:
+        by_cell.setdefault((int(r["rtt_b"]), float(r["loss_b"]), float(r["loss_c"])), {})[r["variant"]] = float(r["ttft_mean"])
+
+    rtts_b = [15, 40, 80]
+    loss_pairs = [
+        (0.5, 0.0), (0.0, 0.5), (0.5, 0.5),
+        (1.0, 0.0), (0.0, 1.0), (1.0, 1.0),
+        (2.0, 0.0), (0.0, 2.0), (2.0, 2.0),
+    ]
+    mat = np.zeros((len(rtts_b), len(loss_pairs)), dtype=float)
+    for i, rb in enumerate(rtts_b):
+        for j, (lb, lc) in enumerate(loss_pairs):
+            cell = by_cell[(rb, lb, lc)]
+            mat[i, j] = (cell["baseline"] - cell["sphp"]) / cell["baseline"] * 100.0
+
+    fig, (ax_a, ax_b) = plt.subplots(
+        1, 2, figsize=(FULL_W, 1.70),
+        gridspec_kw={"width_ratios": [1.0, 1.42], "wspace": 0.25},
+        constrained_layout=True,
+    )
+
+    x = np.arange(len(labels_a))
+    w = 0.36
+    c_p2 = figstyle.BLUE
+    c_sphp = figstyle.ORANGE
+    err_kw = figstyle.errorbar_style()
+    ax_a.bar(x - w / 2, p2_vals, w, yerr=[p2_err_lo, p2_err_hi],
+             error_kw=err_kw, **figstyle.bar_style(c_p2), label="P2 baseline")
+    ax_a.bar(x + w / 2, sphp_vals, w, yerr=[sphp_err_lo, sphp_err_hi],
+             error_kw=err_kw, **figstyle.bar_style(c_sphp), label="P2-SPHP")
+    ax_a.set_xticks(x)
+    ax_a.set_xticklabels(labels_a, fontsize=6.8)
+    ax_a.set_ylabel("Cold TTFT (ms)")
+    ax_a.set_ylim(0, 3550)
+    figstyle.panel_title(ax_a, "(a) Three-node tiers & public WAN")
+    ax_a.legend(loc="upper right", frameon=False, fontsize=6.8, ncol=2)
+    figstyle.despine(ax_a)
+    figstyle.grid(ax_a)
+
+    im = ax_b.imshow(mat, cmap=figstyle.seq_blues_cmap(), aspect="auto", vmin=0.0, vmax=38.0)
+    for i in range(len(rtts_b)):
+        for j in range(len(loss_pairs)):
+            val = mat[i, j]
+            txt_col = figstyle.SURFACE if val >= 22.0 else figstyle.INK
+            ax_b.text(j, i, f"{val:.1f}%", ha="center", va="center",
+                      fontsize=6.0, color=txt_col)
+
+    def _fmt_loss(v: float) -> str:
+        return f"{int(v)}" if v in (0.0, 1.0, 2.0) else f"{v:.1f}"
+
+    col_labels = [f"{_fmt_loss(lb)}/{_fmt_loss(lc)}" for lb, lc in loss_pairs]
+    ax_b.set_xticks(range(len(loss_pairs)))
+    ax_b.set_xticklabels(col_labels, fontsize=6.5)
+    ax_b.set_yticks(range(len(rtts_b)))
+    ax_b.set_yticklabels([f"B={rb} ms" for rb in rtts_b], fontsize=6.8)
+    ax_b.set_xlabel("Packet loss on Link B / Link C (%)")
+    figstyle.panel_title(ax_b, "(b) 27-cell loss matrix (% cold TTFT reduction)")
+    ax_b.grid(False)
+    for spine in ax_b.spines.values():
+        spine.set_visible(False)
+    cbar = fig.colorbar(im, ax=ax_b, fraction=0.032, pad=0.02)
+    cbar.ax.tick_params(labelsize=6.4, color=figstyle.INK_SECONDARY)
+    cbar.outline.set_edgecolor(figstyle.INK_SECONDARY)
+    cbar.outline.set_linewidth(0.6)
+    cbar.set_label("Reduction (%)", fontsize=6.8)
+
+    return _save(fig, "fig9_three_node_eval.pdf")
+
+
+# ---------------------------------------------------------------------------
+# Fig 10 -- SPHP Latency-Recall Pareto Frontier (6,980 MS MARCO dev.small)
+# ---------------------------------------------------------------------------
+def fig10_pareto_frontier(campaign: list[dict]) -> Path:
+    saved_rc = dict(rcParams)
+    figstyle.setup()
+    try:
+        return _fig10_pareto_frontier(campaign)
+    finally:
+        rcParams.update(saved_rc)
+
+
+def _fig10_pareto_frontier(campaign: list[dict]) -> Path:
+    ds_path = PROJECT_ROOT / "experiments" / "analysis" / "results" / "devsmall_6980_sphp_quality.json"
+    with open(ds_path, "r", encoding="utf-8") as f:
+        ds = json.load(f)
+
+    cold_base = float(np.mean([r["ttft_ms"] for r in campaign if r.get("repeat_index", 0) == 0 and r.get("variant") == "baseline"]))
+    cold_hit = float(np.mean([r["ttft_ms"] for r in campaign if r.get("repeat_index", 0) == 0 and r.get("variant") == "sphp" and r.get("sphp_hit") is True]))
+    cold_miss = float(np.mean([r["ttft_ms"] for r in campaign if r.get("repeat_index", 0) == 0 and r.get("variant") == "sphp" and r.get("sphp_hit") is False]))
+
+    pols = ds["sphp_policies_pool10"]["policies"]
+    base = ds["base_retrievers"]
+
+    def _xy(pkey: str) -> tuple[float, float]:
+        pm = pols[pkey]
+        h = float(pm["hit_rate"])
+        return (h * cold_hit + (1.0 - h) * cold_miss, float(pm["recall@5"]))
+
+    set_keys = ["theta_0.4", "theta_0.5", "theta_0.8", "theta_1.0"]
+    guard_keys = ["rank1_guard", "rank1_and_theta_0.5", "top2_guard", "top2_and_theta_0.5"]
+
+    frontier_keys = ["theta_0.4", "rank1_guard", "theta_0.5", "rank1_and_theta_0.5",
+                     "top2_guard", "top2_and_theta_0.5", "theta_0.8"]
+    fx = [_xy(k)[0] for k in frontier_keys] + [cold_base]
+    fy = [_xy(k)[1] for k in frontier_keys] + [float(base["hybrid_pool10"]["recall@5"])]
+
+    fig, ax = plt.subplots(figsize=(COL_W, 1.92))
+
+    # Pareto curve
+    ax.plot(fx, fy, color=figstyle.INK_MUTED, linestyle="-", linewidth=1.0, zorder=1)
+
+    # Sparse reference line + Hybrid P2 baseline vertical break-even line
+    bm25_r5 = float(base["sparse"]["recall@5"])
+    ax.axhline(bm25_r5, color=figstyle.BASELINE, linestyle="--", linewidth=0.85, zorder=0)
+    ax.text(1752, bm25_r5 + 0.004, "Sparse only", ha="right", va="bottom",
+            fontsize=6.3, color=figstyle.INK_SECONDARY)
+
+    ax.axvline(cold_base, color=figstyle.INK_MUTED, linestyle=":", linewidth=0.95, zorder=0)
+
+    sx = [_xy(k)[0] for k in set_keys]
+    sy = [_xy(k)[1] for k in set_keys]
+    gx = [_xy(k)[0] for k in guard_keys]
+    gy = [_xy(k)[1] for k in guard_keys]
+    hy_r5 = float(base["hybrid_pool10"]["recall@5"])
+
+    ax.scatter(sx, sy, color=figstyle.CATEGORICAL[1], marker="o", s=34, zorder=3,
+               label=r"Overlap barrier ($\theta$)")
+    ax.scatter(gx, gy, color=figstyle.CATEGORICAL[2], marker="s", s=32, zorder=3,
+               label="Rank-aware guard")
+    ax.scatter([cold_base], [hy_r5], color=figstyle.CATEGORICAL[0], marker="D", s=36, zorder=4,
+               label="Hybrid P2 baseline")
+
+    label_offsets = {
+        "theta_0.4": (-7, -2, "right", "center", r"$\theta{=}0.4$"),
+        "rank1_guard": (-7, 6, "right", "bottom", "r1"),
+        "theta_0.5": (6, -7, "left", "top", r"$\theta{=}0.5$"),
+        "rank1_and_theta_0.5": (-6, 7, "right", "bottom", r"r1+$\theta{=}0.5$"),
+        "top2_guard": (-7, 5, "right", "bottom", "top2"),
+        "top2_and_theta_0.5": (6, -6, "left", "top", r"top2+$\theta{=}0.5$"),
+        "theta_0.8": (-7, 5, "right", "bottom", r"$\theta{=}0.8$"),
+        "theta_1.0": (0, -9, "center", "top", r"$\theta{=}1.0$"),
+    }
+    for k, (dx, dy, ha, va, txt) in label_offsets.items():
+        px, py = _xy(k)
+        ax.annotate(txt, (px, py), xytext=(dx, dy), textcoords="offset points",
+                    ha=ha, va=va, fontsize=6.2, color=figstyle.INK)
+
+    ax.annotate("Hybrid P2", (cold_base, hy_r5), xytext=(-7, 5),
+                textcoords="offset points", ha="right", va="bottom",
+                fontsize=6.3, color=figstyle.BLUE_DARK)
+
+    ax.set_xlim(1135, 1770)
+    ax.set_ylim(0.270, 0.448)
+    ax.set_xlabel("Expected cold TTFT (ms)")
+    ax.set_ylabel("Recall@5")
+    ax.legend(loc="upper left", frameon=False, fontsize=6.4, handletextpad=0.35)
+    figstyle.despine(ax)
+    figstyle.grid(ax)
+    plt.tight_layout()
+    return _save(fig, "fig10_pareto_frontier.pdf")
 
 
 # ---------------------------------------------------------------------------
@@ -905,6 +1141,9 @@ def main() -> None:
         fig6_crossover_map(model_warm, model_cold),
         fig7_retrieval_quality(),
         fig8_cost_model_parity(campaign),
+        fig8_model_validation_bw(campaign, model_warm),
+        fig9_three_node_eval(),
+        fig10_pareto_frontier(campaign),
     ]
 
     print("\nGenerated figures:")

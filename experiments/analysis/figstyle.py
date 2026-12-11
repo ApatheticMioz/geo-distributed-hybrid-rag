@@ -43,10 +43,11 @@ that reads as machine-generated.
   (``INK`` / ``INK_MUTED`` / ``GRID``) on ``SURFACE``; idle and stall
   regions use the warm neutral ``#F0EFEC``.
 
-TikZ diagrams cannot import this module, so ``paper/figures/*.tex``
-hard-code the same hex values (``2A78D6`` / ``EB6834`` / ``0B0B0B`` /
-``52514E`` / ``898781`` / ``F0EFEC``). Keep the two in sync; this
-section is the contract.
+TikZ diagrams cannot import this module, so ``paper/figures/*.tex`` and
+``paper_journal/figures/*.tex`` hard-code the same hex values
+(``2A78D6`` / ``EB6834`` / ``1BAF7A`` / ``0B0B0B`` / ``52514E`` / ``898781`` /
+``F0EFEC`` plus high-contrast text accents ``BLUE_DARK`` / ``ORANGE_DARK`` /
+``AQUA_DARK``). Keep the two in sync; this section is the contract.
 
 Series encoding
 ---------------
@@ -133,6 +134,21 @@ TINTS: dict[str, str] = {
     "aqua":   "#cdeee2",   # light AQUA   (categorical slot 3)
 }
 
+# Ultra-light card fills + high-contrast text accents derived from the same
+# three categorical hues (shared with TikZ diagrams for small-text legibility).
+BG_TINTS: dict[str, str] = {
+    "blue":   "#eef5fd",
+    "orange": "#fdf1ec",
+    "aqua":   "#ecf9f4",
+}
+BLUE_DARK   = "#184f95"   # SEQ_BLUES[10], high-contrast text/stroke accent
+ORANGE_DARK = "#b94418"   # darkened slot 2 for small text on white
+AQUA_DARK   = "#117a54"   # darkened slot 3 for small text on white
+
+# Standard print widths (inches) for IEEE two-column & Elsevier 5p formats.
+COL_W  = 3.50
+FULL_W = 7.16
+
 # ---------------------------------------------------------------------------
 # Status semantics ONLY (health badges / error callouts). Never as series
 # colors -- status hues live outside the categorical slots.
@@ -170,64 +186,94 @@ def setup() -> None:
     from matplotlib import rcParams
 
     rcParams.update({
-        # Font: DejaVu Sans everywhere (no Helvetica fallback in the list).
-        "font.family":    "sans-serif",
-        "font.sans-serif": ["DejaVu Sans"],
-        "text.color":     INK,
+        # Font: Arial (metrically matched to TikZ's Helvetica) with DejaVu fallback.
+        "font.family":       "sans-serif",
+        "font.sans-serif":   ["Arial", "Helvetica", "Nimbus Sans", "DejaVu Sans"],
+        "mathtext.fontset":  "stixsans",
+        "text.color":        INK,
 
-        # Sizes.
-        "font.size":         8.0,   # body / labels
-        "axes.labelsize":    8.0,   # axis labels
+        # Sizes (harmonized across IEEE & FGCS two-column print widths).
+        "font.size":         7.5,   # body / annotations
+        "axes.labelsize":    7.8,   # axis labels
         "xtick.labelsize":   7.0,   # tick labels
         "ytick.labelsize":   7.0,
-        "legend.fontsize":   7.0,
+        "legend.fontsize":   6.8,
         "axes.titlesize":    8.0,
+        "axes.titleweight":  "normal",
 
-        # No in-figure titles (captions live in the LaTeX source).
+        # Subpanel titles sit flush-left above each axes.
         "axes.titlelocation": "left",
+        "axes.titlepad":      5.0,
 
-        # Spines: only left + bottom, in the base chrome color.
-        "axes.linewidth": 0.8,
-        "axes.edgecolor": BASELINE,
-        "axes.spines.top":   False,
-        "axes.spines.right": False,
-        "axes.spines.left":  True,
+        # Spines: only left + bottom, crisp secondary ink so plots match TikZ.
+        "axes.linewidth":     0.75,
+        "axes.edgecolor":     INK_SECONDARY,
+        "axes.labelcolor":    INK,
+        "axes.spines.top":    False,
+        "axes.spines.right":  False,
+        "axes.spines.left":   True,
         "axes.spines.bottom": True,
 
-        # Ticks: outward, muted, short.
-        "xtick.direction": "out",
-        "ytick.direction": "out",
+        # Ticks: outward, secondary ink for crisp contrast on white.
+        "xtick.direction":   "out",
+        "ytick.direction":   "out",
         "xtick.major.size":  3.0,
         "ytick.major.size":  3.0,
-        "xtick.major.width": 0.8,
-        "ytick.major.width": 0.8,
-        "xtick.color": INK_MUTED,
-        "ytick.color": INK_MUTED,
+        "xtick.major.width": 0.75,
+        "ytick.major.width": 0.75,
+        "xtick.color":       INK_SECONDARY,
+        "ytick.color":       INK_SECONDARY,
 
         # Grid: hairline, horizontal only, behind data.
-        "axes.grid":        True,
+        "axes.grid":         True,
         "grid.linewidth":    0.5,
         "grid.color":        GRID,
         "grid.alpha":        1.0,
         "axes.axisbelow":    True,
 
         # Line / marker defaults (series_style overrides per series).
-        "lines.linewidth":   1.6,
-        "lines.markersize":  4.5,
+        "lines.linewidth":       1.5,
+        "lines.markersize":      4.5,
         "lines.markeredgewidth": 0.8,
 
         # Legend: no frame.
-        "legend.frameon":    False,
+        "legend.frameon":      False,
         "legend.handlelength": 1.6,
 
         # Output.
-        "figure.dpi":    150,
-        "savefig.dpi":   300,
+        "figure.dpi":       150,
+        "savefig.dpi":      300,
         "figure.facecolor": SURFACE,
         "axes.facecolor":   SURFACE,
-        "pdf.fonttype":  42,
-        "ps.fonttype":   42,
+        "pdf.fonttype":     42,
+        "ps.fonttype":      42,
     })
+
+
+def panel_title(ax, title: str) -> None:
+    """Apply a consistent flush-left subpanel title across all figures."""
+    ax.set_title(title, loc="left", fontsize=8.0, fontweight="normal",
+                 color=INK, pad=5.0)
+
+
+def seq_blues_cmap():
+    """Return a continuous colormap anchored on ``SURFACE -> SEQ_BLUES``."""
+    from matplotlib.colors import LinearSegmentedColormap
+    stops = [SURFACE, SEQ_BLUES[0], SEQ_BLUES[3], BLUE, SEQ_BLUES[10]]
+    return LinearSegmentedColormap.from_list("figstyle_blues", stops)
+
+
+def bar_style(color: str, hatch: str | None = None) -> dict:
+    """Return standardized bar styling kwargs (crisp ink stroke on all bars)."""
+    kw: dict = {"color": color, "edgecolor": INK, "linewidth": 0.55}
+    if hatch:
+        kw["hatch"] = hatch
+    return kw
+
+
+def errorbar_style() -> dict:
+    """Return standardized errorbar kwargs for bar charts."""
+    return {"ecolor": INK, "elinewidth": 0.8, "capsize": 2.5}
 
 
 def despine(ax) -> None:
@@ -276,9 +322,10 @@ __all__ = [
     "MAGENTA", "GREEN", "VIOLET", "RED",
     "CATEGORICAL", "SAFE_PREFIX",
     # tints (for diagram node fills)
-    "TINTS",
+    "TINTS", "BG_TINTS", "BLUE_DARK", "ORANGE_DARK", "AQUA_DARK",
+    "COL_W", "FULL_W",
     # sequential
-    "SEQ_BLUES",
+    "SEQ_BLUES", "seq_blues_cmap",
     # diverging
     "DIVERGING", "DIVERGING_MID",
     # status
@@ -287,4 +334,5 @@ __all__ = [
     "INK", "INK_SECONDARY", "INK_MUTED", "GRID", "BASELINE", "SURFACE",
     # helpers
     "setup", "despine", "grid", "series_style",
+    "panel_title", "bar_style", "errorbar_style",
 ]
