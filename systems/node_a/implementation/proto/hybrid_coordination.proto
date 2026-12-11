@@ -14,13 +14,20 @@ message FusedDocument {
 //   Message 1: is_sparse_hint=true (provisional sparse top-k)
 //   Message 2: is_sparse_hint=false (final fused top-k)
 message HybridContextRequest {
-  string              query_id       = 1;
-  string              query_text     = 2;
-  repeated FusedDocument fused_docs   = 3;
-  double              t_sparse_ms    = 4;
-  double              t_dense_ms     = 5;
-  double              t_fusion_ms    = 6;
-  bool                is_sparse_hint = 7;
+  string              query_id            = 1;
+  string              query_text          = 2;
+  repeated FusedDocument fused_docs       = 3;
+  double              t_sparse_ms         = 4;
+  double              t_dense_ms          = 5;
+  double              t_fusion_ms         = 6;
+  bool                is_sparse_hint      = 7;
+  string              sphp_mode           = 8;
+  double              overlap_threshold   = 9;
+  int32               context_k           = 10;
+  string              trial_nonce         = 11;
+  double              temperature         = 12;
+  bool                has_overlap_threshold = 13;
+  bool                has_temperature     = 14;
 }
 
 // Node A streams tokens back to Node B as they are generated.
@@ -32,6 +39,13 @@ message GenerationToken {
   bool   sphp_hit          = 5;
   double sphp_overlap      = 6;
   double wasted_prefill_ms = 7;
+  int32  prompt_tokens     = 8;
+  int32  cached_tokens     = 9;
+  int32  delta_docs_count  = 10;
+  double spec_prefill_ms   = 11;
+  int32  context_docs_count = 12;
+  double node_a_gen_ttft_ms = 13;
+  int32  spec_prompt_tokens = 14;
 }
 
 service GenerationOrchestrator {

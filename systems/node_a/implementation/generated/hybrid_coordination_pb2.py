@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x19hybrid_coordination.proto\x12\x0c\x63oordination\"@\n\rFusedDocument\x12\x0e\n\x06\x64oc_id\x18\x01 \x01(\t\x12\x11\n\trrf_score\x18\x02 \x01(\x02\x12\x0c\n\x04rank\x18\x03 \x01(\x05\"\xc3\x01\n\x14HybridContextRequest\x12\x10\n\x08query_id\x18\x01 \x01(\t\x12\x12\n\nquery_text\x18\x02 \x01(\t\x12/\n\nfused_docs\x18\x03 \x03(\x0b\x32\x1b.coordination.FusedDocument\x12\x13\n\x0bt_sparse_ms\x18\x04 \x01(\x01\x12\x12\n\nt_dense_ms\x18\x05 \x01(\x01\x12\x13\n\x0bt_fusion_ms\x18\x06 \x01(\x01\x12\x16\n\x0eis_sparse_hint\x18\x07 \x01(\x08\"\x98\x01\n\x0fGenerationToken\x12\x10\n\x08query_id\x18\x01 \x01(\t\x12\r\n\x05token\x18\x02 \x01(\t\x12\x10\n\x08is_final\x18\x03 \x01(\x08\x12\x0f\n\x07ttft_ms\x18\x04 \x01(\x01\x12\x10\n\x08sphp_hit\x18\x05 \x01(\x08\x12\x14\n\x0csphp_overlap\x18\x06 \x01(\x01\x12\x19\n\x11wasted_prefill_ms\x18\x07 \x01(\x01\x32q\n\x16GenerationOrchestrator\x12W\n\x0eGenerateStream\x12\".coordination.HybridContextRequest\x1a\x1d.coordination.GenerationToken(\x01\x30\x01\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x19hybrid_coordination.proto\x12\x0c\x63oordination\"@\n\rFusedDocument\x12\x0e\n\x06\x64oc_id\x18\x01 \x01(\t\x12\x11\n\trrf_score\x18\x02 \x01(\x02\x12\x0c\n\x04rank\x18\x03 \x01(\x05\"\xe6\x02\n\x14HybridContextRequest\x12\x10\n\x08query_id\x18\x01 \x01(\t\x12\x12\n\nquery_text\x18\x02 \x01(\t\x12/\n\nfused_docs\x18\x03 \x03(\x0b\x32\x1b.coordination.FusedDocument\x12\x13\n\x0bt_sparse_ms\x18\x04 \x01(\x01\x12\x12\n\nt_dense_ms\x18\x05 \x01(\x01\x12\x13\n\x0bt_fusion_ms\x18\x06 \x01(\x01\x12\x16\n\x0eis_sparse_hint\x18\x07 \x01(\x08\x12\x11\n\tsphp_mode\x18\x08 \x01(\t\x12\x19\n\x11overlap_threshold\x18\t \x01(\x01\x12\x11\n\tcontext_k\x18\n \x01(\x05\x12\x13\n\x0btrial_nonce\x18\x0b \x01(\t\x12\x13\n\x0btemperature\x18\x0c \x01(\x01\x12\x1d\n\x15has_overlap_threshold\x18\r \x01(\x08\x12\x17\n\x0fhas_temperature\x18\x0e \x01(\x08\"\xcd\x02\n\x0fGenerationToken\x12\x10\n\x08query_id\x18\x01 \x01(\t\x12\r\n\x05token\x18\x02 \x01(\t\x12\x10\n\x08is_final\x18\x03 \x01(\x08\x12\x0f\n\x07ttft_ms\x18\x04 \x01(\x01\x12\x10\n\x08sphp_hit\x18\x05 \x01(\x08\x12\x14\n\x0csphp_overlap\x18\x06 \x01(\x01\x12\x19\n\x11wasted_prefill_ms\x18\x07 \x01(\x01\x12\x15\n\rprompt_tokens\x18\x08 \x01(\x05\x12\x15\n\rcached_tokens\x18\t \x01(\x05\x12\x18\n\x10\x64\x65lta_docs_count\x18\n \x01(\x05\x12\x17\n\x0fspec_prefill_ms\x18\x0b \x01(\x01\x12\x1a\n\x12\x63ontext_docs_count\x18\x0c \x01(\x05\x12\x1a\n\x12node_a_gen_ttft_ms\x18\r \x01(\x01\x12\x1a\n\x12spec_prompt_tokens\x18\x0e \x01(\x05\x32q\n\x16GenerationOrchestrator\x12W\n\x0eGenerateStream\x12\".coordination.HybridContextRequest\x1a\x1d.coordination.GenerationToken(\x01\x30\x01\x62\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -34,9 +34,9 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_FUSEDDOCUMENT']._serialized_start=43
   _globals['_FUSEDDOCUMENT']._serialized_end=107
   _globals['_HYBRIDCONTEXTREQUEST']._serialized_start=110
-  _globals['_HYBRIDCONTEXTREQUEST']._serialized_end=305
-  _globals['_GENERATIONTOKEN']._serialized_start=308
-  _globals['_GENERATIONTOKEN']._serialized_end=460
-  _globals['_GENERATIONORCHESTRATOR']._serialized_start=462
-  _globals['_GENERATIONORCHESTRATOR']._serialized_end=575
+  _globals['_HYBRIDCONTEXTREQUEST']._serialized_end=468
+  _globals['_GENERATIONTOKEN']._serialized_start=471
+  _globals['_GENERATIONTOKEN']._serialized_end=804
+  _globals['_GENERATIONORCHESTRATOR']._serialized_start=806
+  _globals['_GENERATIONORCHESTRATOR']._serialized_end=919
 # @@protoc_insertion_point(module_scope)
