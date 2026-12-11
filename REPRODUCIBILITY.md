@@ -1,7 +1,7 @@
 # Artifact Evaluation & Reproducibility Guide
 
 This guide details the deterministic reproduction of all figures, tables, and cost models presented in the paper:
-> **"Take the Hint: Speculative Prefill Acceleration for Geo-Distributed Hybrid RAG"**
+> **"Take the Hint and Keep the Cache: Delta-Aware Speculative Prefill and Prefix-Invariant KV Appending for Geo-Distributed Hybrid RAG"**
 
 ---
 

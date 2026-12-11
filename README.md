@@ -1,4 +1,4 @@
-# Take the Hint: Speculative Prefill Acceleration for Geo-Distributed Hybrid RAG
+# Take the Hint and Keep the Cache: Delta-Aware Speculative Prefill and Prefix-Invariant KV Appending for Geo-Distributed Hybrid RAG
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
@@ -6,7 +6,7 @@
 [![Status: Confirmatory Evaluated](https://img.shields.io/badge/Benchmark-2%2C880%20Queries%20(N%3D0%20failures)-success.svg)](experiments/bench/campaigns/)
 
 This repository hosts the official implementation, measurement harness, analytical cost model, raw confirmatory records, and figure generation suite for:
-> **"Take the Hint: Speculative Prefill Acceleration for Geo-Distributed Hybrid RAG"**
+> **"Take the Hint and Keep the Cache: Delta-Aware Speculative Prefill and Prefix-Invariant KV Appending for Geo-Distributed Hybrid RAG"**
 
 ---
 
@@ -18,7 +18,7 @@ Through a **2,880-record confirmatory benchmark** swept across four WAN regimes 
 
 1. **TTFT is Flat in WAN Latency ($\approx$0.95 ms/ms RTT)**: Identifier-sized boundary payloads (144 bytes for top-10 IDs) decouple network transit delay from payload bulk.
 2. **KV-Cache State Dominates Latency Variance**: Cold-prefix TTFT ($\approx$1.7 s) reaches **$2.8$–$3.2\times$** warm-state latency ($\approx$0.55 s), overshadowing network variations across all WAN regimes.
-3. **SPHP Eliminates the Prefill Bottleneck**: By streaming an early provisional sparse hint ($\mathcal{H}$, 104 bytes) to the generation host immediately upon sparse index completion, **SPHP** (Speculative Progressive Hydration & Prefill) overlaps masked cloud prefill with in-flight dense retrieval and fusion.
+3. **SPHP Eliminates the Prefill Bottleneck**: By streaming an early provisional sparse hint ($\mathcal{H}$, 104 bytes) to the generation host immediately upon sparse index completion, **SPHP** (Speculative Prefill with Hybrid Pipelining) overlaps masked cloud prefill with in-flight dense retrieval and fusion.
    * **Measured Hit Rate**: $h = 0.900$ (95% CI $[0.883, 0.914]$) with mean candidate set overlap of $0.636$.
    * **Cold TTFT Reduction**: Cuts cold TTFT by **$23.7\%$–$27.6\%$** across all regimes (Holm-FWER $p \le 0.0008$, Cohen's $d = -1.29$ to $-1.57$).
    * **Answer Quality**: Bounded within decode sampling stochasticity (token-F1 $0.422$ vs. baseline repeat $0.586$).
@@ -169,8 +169,8 @@ If you use this codebase, cost models, or empirical findings in your research, p
 
 ```bibtex
 @article{ali2026takethehint,
-  title     = {Take the Hint: Speculative Prefill Acceleration for Geo-Distributed Hybrid RAG},
-  author    = {Ali, Muhammad Abdullah and Aamir, Muhammad Abdullah and Majeed, Adil},
+  title     = {Take the Hint and Keep the Cache: Delta-Aware Speculative Prefill and Prefix-Invariant KV Appending for Geo-Distributed Hybrid RAG},
+  author    = {Ali, Muhammad Abdullah and Aamir, Muhammad Abdullah and Qamar, Saira and Hassan, Shahbaz and Majeed, Adil},
   year      = {2026}
 }
 ```

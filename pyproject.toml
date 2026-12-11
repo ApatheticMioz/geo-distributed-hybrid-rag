@@ -5,12 +5,16 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "geo-distributed-hybrid-rag"
 version = "1.0.0"
-description = "Take the Hint: Speculative Prefill Acceleration for Geo-Distributed Hybrid RAG"
+description = "Take the Hint and Keep the Cache: Delta-Aware Speculative Prefill and Prefix-Invariant KV Appending for Geo-Distributed Hybrid RAG"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "Apache-2.0" }
 authors = [
-    { name = "Anonymous Author(s)" }
+    { name = "Muhammad Abdullah Ali" },
+    { name = "Muhammad Abdullah Aamir" },
+    { name = "Saira Qamar" },
+    { name = "Shahbaz Hassan" },
+    { name = "Adil Majeed" },
 ]
 classifiers = [
     "Programming Language :: Python :: 3",

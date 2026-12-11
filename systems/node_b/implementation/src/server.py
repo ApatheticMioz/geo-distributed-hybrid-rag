@@ -506,7 +506,7 @@ class QueryRequest(BaseModel):
     # gRPC generation entirely and returns per-mode rankings + retrieval
     # timings with zeroed generation metrics (no gRPC call). Default false.
     retrieval_only: bool = False
-    # SPHP (Speculative Progressive Hydration & Prefill): dispatch sparse
+    # SPHP (Speculative Prefill with Hybrid Pipelining): dispatch sparse
     # hint early while dense leg runs in background. Default false.
     sphp: bool = False
     # SPHP variant: "commit" (speculative full gen) or "delta" (APC KV prefix append)

@@ -14,7 +14,7 @@ Evaluates placement topologies:
   P0       Colocated (scenario analysis only - not deployed)
   P2       Boundary before generation (deployed baseline: retrieval on Node B,
            generation on Node A)
-  P2-SPHP  Speculative Progressive Hydration & Prefill (deployed variant)
+  P2-SPHP  Speculative Prefill with Hybrid Pipelining (deployed variant)
   P3       Boundary between index and corpus text (scenario analysis only)
 
 Fitting (campaign-driven):
@@ -177,7 +177,7 @@ class PlacementCostModel:
         self, rtt_ms: float, bw_mbps: float = 100.0, top_k: int = 10
     ) -> float:
         """
-        P2 with SPHP (Speculative Progressive Hydration & Prefill):
+        P2 with SPHP (Speculative Prefill with Hybrid Pipelining):
         1. At t = t_sparse, a SparseHint (top-5 sparse doc_ids) crosses the WAN.
         2. Node A begins provisional hydration + prefill at
              t_prefill_start = t_sparse + wan_hint + hydrate.

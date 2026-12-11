@@ -3,8 +3,8 @@
 run_node_c_benchmark.py — Node C cross-site benchmark client.
 
 Stdlib-only (no third-party imports). From Node C (10.8.0.3) it queries the
-Node B gateway ``POST /query/benchmark`` with the SPHP (Speculative
-Progressive Hydration & Prefill) mode both disabled and enabled, and records
+Node B gateway ``POST /query/benchmark`` with the SPHP (Speculative Prefill
+with Hybrid Pipelining) mode both disabled and enabled, and records
 client-side RTT, TTFT, TPS, and total latency into
 ``benchmarks/results_node_c.json``.
 
